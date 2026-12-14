@@ -1,0 +1,1124 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Live Voice Stream — Real Frequency & Audio</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Firebase App & Realtime Database SDK v10.12.2 -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Inter', 'Noto Sans Devanagari', sans-serif;
+      background: radial-gradient(circle at top left, #0f172a 0%, #1e1b4b 45%, #090d16 100%);
+      color: #f8fafc;
+      min-height: 100dvh;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
+
+    .glass-card {
+      background: rgba(30, 41, 59, 0.68);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.55);
+    }
+
+    .glass-subcard {
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    @keyframes pulseRing {
+      0% { transform: scale(0.85); opacity: 0.85; }
+      70% { transform: scale(1.65); opacity: 0; }
+      100% { transform: scale(1.65); opacity: 0; }
+    }
+
+    .live-pulse::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 9999px;
+      background-color: #22c55e;
+      animation: pulseRing 1.6s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+    }
+
+    /* Real-time frequency bars driven by JS AnalyserNode */
+    .freq-bar {
+      flex: 1;
+      min-width: 4px;
+      height: 4px;
+      border-radius: 9999px;
+      background: linear-gradient(180deg, #38bdf8 0%, #818cf8 60%, #e879f9 100%);
+      transition: height 0.06s linear;
+    }
+
+    .sender-freq-bar {
+      flex: 1;
+      min-width: 3px;
+      height: 4px;
+      border-radius: 9999px;
+      background: linear-gradient(180deg, #34d399 0%, #10b981 100%);
+      transition: height 0.06s linear;
+    }
+  </style>
+</head>
+<body class="flex flex-col items-center justify-start p-3 sm:p-5">
+
+  <div class="w-full max-w-md mx-auto space-y-4 pb-10">
+
+    <!-- Header Bar -->
+    <header class="glass-card rounded-3xl px-4 py-3.5 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 flex items-center justify-center shadow-lg">
+          <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white">Live Sound Bridge</h1>
+          <p class="text-[11px] text-slate-300 flex items-center gap-1.5">
+            <span id="fbStatusDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+            <span id="fbStatusText">Firebase से जुड़ रहा है...</span>
+          </p>
+        </div>
+      </div>
+
+      <button id="editProfileBtn" type="button" onclick="openNameModal()"
+        class="px-3 py-1.5 rounded-2xl bg-white/10 hover:bg-white/15 active:scale-95 border border-white/10 text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition">
+        <span id="headerUserName">Guest</span>
+        <span class="text-indigo-300">✎</span>
+      </button>
+    </header>
+
+    <!-- Security / Permission Warning Banner -->
+    <div id="securityWarningBanner" class="hidden rounded-2xl bg-amber-500/20 border border-amber-400/40 p-3.5 text-xs text-amber-200 space-y-1">
+      <div class="font-bold flex items-center gap-1.5">
+        <span>⚠️</span>
+        <span id="warningTitle">माइक्रोफ़ोन अनुमति आवश्यक है</span>
+      </div>
+      <p id="warningDesc" class="text-amber-100/90 leading-relaxed">
+        फ़ोन पर आवाज़ भेजने के लिए पेज का HTTPS पर खुलना और माइक्रोफ़ोन की अनुमति देना ज़रूरी है।
+      </p>
+    </div>
+
+    <!-- Your Live Broadcast Card -->
+    <section class="glass-card rounded-3xl p-4 space-y-3.5">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="relative w-3 h-3">
+            <span id="myStatusPulse" class="w-3 h-3 rounded-full bg-slate-500 block"></span>
+          </div>
+          <div>
+            <h2 class="text-sm font-bold text-white">आपका लाइव ऑडियो (Your Mic)</h2>
+            <p id="micStatusSubtext" class="text-xs text-slate-400">माइक बंद है — बोलने के लिए ON करें</p>
+          </div>
+        </div>
+
+        <button id="micToggleBtn" type="button" onclick="toggleBroadcasting()"
+          class="px-4 py-2.5 rounded-2xl font-bold text-xs sm:text-sm flex items-center gap-2 transition active:scale-95 bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-lg shadow-emerald-500/20">
+          <span id="micBtnIcon">🎙️</span>
+          <span id="micBtnLabel">Mic ON करें</span>
+        </button>
+      </div>
+
+      <!-- Real Mic Frequency Bar (Shows exact voice input level) -->
+      <div id="broadcastActiveBar" class="hidden glass-subcard rounded-2xl p-3 space-y-2">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-semibold text-emerald-300 flex items-center gap-1.5">
+            <span class="inline-flex h-2 w-2 rounded-full bg-emerald-400 animate-ping"></span>
+            आपकी आवाज़ जा रही है
+          </span>
+          <span id="myMicLevelText" class="font-mono text-[11px] text-slate-300">Input: 0%</span>
+        </div>
+        <div id="senderFreqContainer" class="flex items-end gap-1 h-8 bg-black/30 rounded-xl px-2 py-1"></div>
+      </div>
+    </section>
+
+    <!-- Active Listening Player Banner with REAL Incoming Frequency Visualizer -->
+    <section id="listeningPlayerCard" class="hidden rounded-3xl bg-gradient-to-br from-indigo-900/95 via-slate-900/95 to-purple-950/95 border border-indigo-400/40 p-4 shadow-2xl space-y-3.5">
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-11 h-11 rounded-2xl bg-indigo-500/25 border border-indigo-400/30 flex items-center justify-center text-xl shrink-0">
+            🎧
+          </div>
+          <div class="min-w-0">
+            <p class="text-[11px] uppercase tracking-wider font-bold text-indigo-300">लाइव सुन रहे हैं (Incoming Audio)</p>
+            <h3 id="listeningTargetName" class="text-base font-extrabold text-white truncate">User</h3>
+            <p id="listeningStreamStatus" class="text-xs text-slate-300">कनेक्ट हो रहा है...</p>
+          </div>
+        </div>
+
+        <button type="button" onclick="stopListening()"
+          class="px-3.5 py-2.5 rounded-2xl bg-rose-500/90 hover:bg-rose-500 text-white text-xs font-bold active:scale-95 transition shrink-0">
+          रोकें ✕
+        </button>
+      </div>
+
+      <!-- Exact Live Incoming Frequency Spectrum Box -->
+      <div class="bg-black/45 border border-white/10 rounded-2xl p-3 space-y-2">
+        <div class="flex items-center justify-between text-[11px]">
+          <span class="text-slate-300 font-semibold">उधर से आ रही लाइव फ्रीक्वेंसी (Hz Spectrum)</span>
+          <span id="incomingSignalBadge" class="font-mono font-bold text-sky-300">0% (Silent)</span>
+        </div>
+
+        <!-- 24 Real-Time Frequency Bars -->
+        <div id="listenerFreqContainer" class="flex items-end gap-1 h-14 bg-slate-950/80 rounded-xl px-2.5 py-1.5 border border-white/5"></div>
+
+        <!-- Volume Control -->
+        <div class="flex items-center justify-between gap-3 pt-1">
+          <span class="text-[11px] text-slate-400">स्पीकर वॉल्यूम:</span>
+          <div class="flex items-center gap-2 flex-1 max-w-[200px]">
+            <span class="text-xs">🔉</span>
+            <input id="volumeSlider" type="range" min="0" max="1" step="0.05" value="1"
+              oninput="updatePlaybackVolume(this.value)"
+              class="w-full accent-indigo-400 h-1.5 bg-white/20 rounded-lg cursor-pointer" />
+            <span class="text-xs">🔊</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Manual Audio Unlock Button (If mobile browser blocks initial playback) -->
+      <button id="manualAudioResumeBtn" type="button" onclick="forceUnlockAndPlay()"
+        class="hidden w-full py-2.5 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-xs animate-pulse">
+        🔊 आवाज़ चालू करने के लिए यहाँ टैप करें
+      </button>
+    </section>
+
+    <!-- Online Users List -->
+    <section class="glass-card rounded-3xl p-4 space-y-3">
+      <div class="flex items-center justify-between px-1">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+          <h2 class="text-sm sm:text-base font-bold text-white">ऑनलाइन लोग (Online Users)</h2>
+        </div>
+        <span id="onlineCountBadge" class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-xs font-bold">
+          0 Online
+        </span>
+      </div>
+
+      <p class="text-xs text-slate-400 px-1">
+        नाम पर टैप करते ही उधर की लाइव आवाज़ और फ्रीक्वेंसी दिखने लगेगी 👇
+      </p>
+
+      <div id="onlineUsersList" class="space-y-2.5">
+        <div id="emptyUsersState" class="glass-subcard rounded-2xl p-6 text-center space-y-2">
+          <div class="text-3xl">📡</div>
+          <p class="text-sm font-semibold text-slate-200">अभी कोई और ऑनलाइन नहीं दिख रहा है</p>
+          <p class="text-xs text-slate-400 leading-relaxed">
+            दूसरे फ़ोन पर भी यही वेब ऐप खोलें — नाम डालते ही यहाँ हरे रंग में दिखेगा और टैप करते ही आवाज़ सुनाई देगी।
+          </p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Name Setup Modal -->
+  <div id="nameSetupModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-card w-full max-w-sm rounded-3xl p-6 space-y-5 border border-white/20">
+      <div class="text-center space-y-2">
+        <div class="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-tr from-emerald-400 to-cyan-500 flex items-center justify-center text-2xl shadow-lg">
+          🎧
+        </div>
+        <h2 class="text-lg font-extrabold text-white">अपना नाम लिखें</h2>
+        <p class="text-xs text-slate-300 leading-relaxed">
+          ताकि दूसरे फ़ोन पर आपका नाम दिखे और वे टैप करके आपकी आवाज़ सुन सकें।
+        </p>
+      </div>
+
+      <form onsubmit="saveUserName(event)" class="space-y-3.5">
+        <input id="userNameInput" type="text" maxlength="24" required
+          placeholder="जैसे: Rahul, Ananya, Phone 1..."
+          class="w-full rounded-2xl bg-slate-900/90 border border-white/20 focus:border-emerald-400 focus:outline-none px-4 py-3 text-sm text-white placeholder-slate-400" />
+
+        <label class="flex items-center gap-2.5 text-xs text-slate-300 cursor-pointer select-none px-1">
+          <input id="autoStartMicCheckbox" type="checkbox" checked class="w-4 h-4 rounded accent-emerald-500" />
+          <span>ऑनलाइन होते ही मेरा माइक (Mic) भी चालू कर दें</span>
+        </label>
+
+        <button type="submit"
+          class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-500 hover:opacity-95 active:scale-95 text-slate-950 font-extrabold text-sm shadow-lg transition">
+          Go Online (ऑनलाइन जाएं) 🚀
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Box -->
+  <div id="toastBox" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-slate-900/95 text-white border border-white/20 rounded-2xl px-4 py-2.5 text-xs font-semibold shadow-2xl max-w-[90vw] text-center">
+  </div>
+
+  <script>
+    /*************************************************************************
+     * 1. FIREBASE REALTIME DATABASE INIT
+     *************************************************************************/
+    const firebaseConfig = {
+      databaseURL: "https://ananya-dbd02-default-rtdb.firebaseio.com/"
+    };
+
+    let db = null;
+    try {
+      firebase.initializeApp(firebaseConfig);
+      db = firebase.database();
+    } catch (error) {
+      console.error("Firebase init error:", error);
+    }
+
+    /*************************************************************************
+     * 2. GLOBAL STATE & WEB AUDIO ANALYSER SETUP
+     *************************************************************************/
+    const STORAGE_NAME_KEY = "live_voice_user_name_v1";
+    const STORAGE_UID_KEY = "live_voice_user_id_v1";
+
+    let myUserId = localStorage.getItem(STORAGE_UID_KEY);
+    if (!myUserId) {
+      myUserId = "user_" + Date.now().toString(36) + "_" + Math.random().toString(36).substring(2, 7);
+      localStorage.setItem(STORAGE_UID_KEY, myUserId);
+    }
+
+    let myUserName = localStorage.getItem(STORAGE_NAME_KEY) || "";
+    let isBroadcasting = false;
+    let mediaStream = null;
+    let recordLoopTimer = null;
+    let heartbeatTimer = null;
+    let chunkSequence = 0;
+
+    // Shared AudioContext for playback + real-time frequency analysis
+    let sharedAudioCtx = null;
+    let playbackGainNode = null;
+    let listenerAnalyser = null;
+    let listenerAnimFrame = null;
+
+    // Sender Mic Frequency & RMS Analyser
+    let senderAnalyser = null;
+    let senderSourceNode = null;
+    let senderAnimFrame = null;
+    let currentSenderLevel = 0;
+
+    // Listening state
+    let listeningToUserId = null;
+    let listeningToUserName = "";
+    let streamListenerRef = null;
+    let lastPlayedSeq = -1;
+    let audioQueue = [];
+    let isPlayingQueue = false;
+    let activeBufferSource = null;
+    let activeHtmlAudio = null;
+    let playbackVolume = 1.0;
+    let remoteReportedLevel = 0;
+
+    let onlineUsersMap = {};
+
+    const LISTENER_BAR_COUNT = 24;
+    const SENDER_BAR_COUNT = 16;
+
+    /*************************************************************************
+     * 3. INITIALIZE FREQUENCY BARS & AUDIO CONTEXT (ANDROID SAFE)
+     *************************************************************************/
+    function buildFrequencyBars() {
+      const listenerContainer = document.getElementById("listenerFreqContainer");
+      if (listenerContainer && listenerContainer.children.length === 0) {
+        for (let i = 0; i < LISTENER_BAR_COUNT; i++) {
+          const bar = document.createElement("div");
+          bar.className = "freq-bar";
+          bar.style.height = "4px";
+          listenerContainer.appendChild(bar);
+        }
+      }
+
+      const senderContainer = document.getElementById("senderFreqContainer");
+      if (senderContainer && senderContainer.children.length === 0) {
+        for (let i = 0; i < SENDER_BAR_COUNT; i++) {
+          const bar = document.createElement("div");
+          bar.className = "sender-freq-bar";
+          bar.style.height = "4px";
+          senderContainer.appendChild(bar);
+        }
+      }
+    }
+
+    async function ensureAudioContext() {
+      if (!sharedAudioCtx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) {
+          sharedAudioCtx = new AudioCtx();
+          playbackGainNode = sharedAudioCtx.createGain();
+          playbackGainNode.gain.value = playbackVolume;
+
+          listenerAnalyser = sharedAudioCtx.createAnalyser();
+          listenerAnalyser.fftSize = 128;
+          listenerAnalyser.smoothingTimeConstant = 0.72;
+
+          // Connect: Source -> Gain -> Analyser -> Speakers
+          playbackGainNode.connect(listenerAnalyser);
+          listenerAnalyser.connect(sharedAudioCtx.destination);
+        }
+      }
+      if (sharedAudioCtx && sharedAudioCtx.state === "suspended") {
+        try {
+          await sharedAudioCtx.resume();
+        } catch (e) {
+          console.warn("AudioContext resume pending user gesture:", e);
+        }
+      }
+      return sharedAudioCtx;
+    }
+
+    async function forceUnlockAndPlay() {
+      const ctx = await ensureAudioContext();
+      if (ctx && ctx.state === "running") {
+        document.getElementById("manualAudioResumeBtn").classList.add("hidden");
+      }
+      if (activeHtmlAudio && activeHtmlAudio.paused) {
+        activeHtmlAudio.play().catch(() => {});
+      }
+      processAudioPlaybackQueue();
+    }
+
+    function startListenerFrequencyLoop() {
+      cancelAnimationFrame(listenerAnimFrame);
+      const container = document.getElementById("listenerFreqContainer");
+      const signalBadge = document.getElementById("incomingSignalBadge");
+      const bars = container ? container.children : [];
+
+      const renderFrame = () => {
+        if (!listeningToUserId) return;
+
+        if (listenerAnalyser && bars.length > 0) {
+          const bufferLength = listenerAnalyser.frequencyBinCount;
+          const freqArray = new Uint8Array(bufferLength);
+          const timeArray = new Uint8Array(listenerAnalyser.fftSize);
+          listenerAnalyser.getByteFrequencyData(freqArray);
+          listenerAnalyser.getByteTimeDomainData(timeArray);
+
+          // Compute RMS amplitude from time domain for accurate low-volume voice response
+          let sumSquares = 0;
+          for (let i = 0; i < timeArray.length; i++) {
+            const norm = (timeArray[i] - 128) / 128;
+            sumSquares += norm * norm;
+          }
+          const rms = Math.sqrt(sumSquares / timeArray.length);
+          const rmsBoosted = Math.min(100, Math.round(rms * 380));
+
+          const step = Math.max(1, Math.floor((bufferLength * 0.75) / bars.length));
+          let freqSum = 0;
+
+          for (let i = 0; i < bars.length; i++) {
+            const val = freqArray[i * step] || 0;
+            freqSum += val;
+            // Blend frequency bin with RMS wave modulation so quiet voices animate clearly
+            const waveMod = Math.abs(Math.sin((i + 1) * 0.65 + performance.now() * 0.012));
+            const combined = Math.max(val / 255, (rmsBoosted / 100) * (0.45 + 0.55 * waveMod));
+            const heightPx = Math.max(4, Math.min(48, Math.round(combined * 48)));
+            bars[i].style.height = heightPx + "px";
+          }
+
+          const freqAvg = Math.min(100, Math.round((freqSum / (bars.length * 160)) * 100));
+          const displayLevel = Math.max(rmsBoosted, freqAvg);
+
+          if (displayLevel > 2) {
+            signalBadge.textContent = `${displayLevel}% • Sound Active`;
+            signalBadge.className = "font-mono font-bold text-emerald-300";
+          } else if (remoteReportedLevel > 3) {
+            signalBadge.textContent = `${remoteReportedLevel}% • Incoming`;
+            signalBadge.className = "font-mono font-bold text-sky-300";
+          } else {
+            signalBadge.textContent = `0% • Silent`;
+            signalBadge.className = "font-mono font-bold text-slate-400";
+          }
+        }
+
+        listenerAnimFrame = requestAnimationFrame(renderFrame);
+      };
+
+      listenerAnimFrame = requestAnimationFrame(renderFrame);
+    }
+
+    async function startSenderFrequencyLoop(stream) {
+      cancelAnimationFrame(senderAnimFrame);
+      const ctx = await ensureAudioContext();
+      if (!ctx) return;
+
+      if (senderSourceNode) {
+        try { senderSourceNode.disconnect(); } catch (e) {}
+        senderSourceNode = null;
+      }
+
+      try {
+        senderSourceNode = ctx.createMediaStreamSource(stream);
+        senderAnalyser = ctx.createAnalyser();
+        senderAnalyser.fftSize = 256;
+        senderAnalyser.smoothingTimeConstant = 0.65;
+        senderSourceNode.connect(senderAnalyser);
+      } catch (e) {
+        console.error("Sender analyser setup failed:", e);
+        return;
+      }
+
+      const container = document.getElementById("senderFreqContainer");
+      const levelText = document.getElementById("myMicLevelText");
+      const bars = container ? container.children : [];
+
+      const renderSenderFrame = async () => {
+        if (!isBroadcasting || !senderAnalyser) return;
+
+        // Keep AudioContext awake on Android mobile browsers
+        if (sharedAudioCtx && sharedAudioCtx.state === "suspended") {
+          sharedAudioCtx.resume().catch(() => {});
+        }
+
+        const freqLen = senderAnalyser.frequencyBinCount;
+        const freqData = new Uint8Array(freqLen);
+        const timeData = new Uint8Array(senderAnalyser.fftSize);
+
+        senderAnalyser.getByteFrequencyData(freqData);
+        senderAnalyser.getByteTimeDomainData(timeData);
+
+        // Calculate RMS amplitude from time domain (detects quiet mobile mic signals reliably)
+        let sumSquares = 0;
+        for (let i = 0; i < timeData.length; i++) {
+          const sample = (timeData[i] - 128) / 128;
+          sumSquares += sample * sample;
+        }
+        const rms = Math.sqrt(sumSquares / timeData.length);
+        // Amplify subtle mobile mic RMS so normal speech reads ~25% - 95%
+        const rmsPercent = Math.min(100, Math.round(rms * 420));
+
+        const step = Math.max(1, Math.floor((freqLen * 0.7) / bars.length));
+        let freqSum = 0;
+
+        for (let i = 0; i < bars.length; i++) {
+          const fVal = freqData[i * step] || 0;
+          freqSum += fVal;
+
+          // Combine spectrum bin + time-domain RMS envelope for responsive 16-bar movement
+          const envelope = Math.abs(Math.sin((i + 1) * 0.75 + performance.now() * 0.015));
+          const normalized = Math.max(fVal / 255, (rmsPercent / 100) * (0.4 + 0.6 * envelope));
+          const heightPx = Math.max(4, Math.min(24, Math.round(normalized * 24)));
+          bars[i].style.height = heightPx + "px";
+        }
+
+        const freqPercent = Math.min(100, Math.round((freqSum / (bars.length * 140)) * 100));
+        const finalInputLevel = Math.max(rmsPercent, freqPercent);
+        currentSenderLevel = finalInputLevel;
+
+        if (levelText) {
+          levelText.textContent = `Input: ${finalInputLevel}%`;
+          levelText.className = finalInputLevel > 3
+            ? "font-mono text-[11px] font-bold text-emerald-300"
+            : "font-mono text-[11px] text-slate-300";
+        }
+
+        senderAnimFrame = requestAnimationFrame(renderSenderFrame);
+      };
+
+      senderAnimFrame = requestAnimationFrame(renderSenderFrame);
+    }
+
+    /*************************************************************************
+     * 4. UI HELPERS & PRESENCE
+     *************************************************************************/
+    function showToast(message) {
+      const toast = document.getElementById("toastBox");
+      toast.textContent = message;
+      toast.classList.remove("hidden");
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(() => toast.classList.add("hidden"), 2800);
+    }
+
+    function escapeHTML(str) {
+      const div = document.createElement("div");
+      div.textContent = str || "";
+      return div.innerHTML;
+    }
+
+    function checkEnvironmentSecurity() {
+      const isLocalhost = location.hostname === "localhost" || location.hostname === "127.0.0.1";
+      const isHttps = location.protocol === "https:";
+      if (!isHttps && !isLocalhost) {
+        const banner = document.getElementById("securityWarningBanner");
+        banner.classList.remove("hidden");
+        document.getElementById("warningTitle").textContent = "HTTPS कनेक्शन नहीं है";
+        document.getElementById("warningDesc").textContent =
+          "HTTP पर फ़ोन का ब्राउज़र माइक रोक सकता है। सुनने के लिए नाम पर टैप करें।";
+      }
+    }
+
+    function openNameModal() {
+      const modal = document.getElementById("nameSetupModal");
+      const input = document.getElementById("userNameInput");
+      input.value = myUserName;
+      modal.classList.remove("hidden");
+      setTimeout(() => input.focus(), 100);
+    }
+
+    async function saveUserName(event) {
+      if (event) event.preventDefault();
+      await ensureAudioContext();
+      const input = document.getElementById("userNameInput");
+      const cleaned = input.value.trim();
+      if (!cleaned) return;
+
+      myUserName = cleaned;
+      localStorage.setItem(STORAGE_NAME_KEY, myUserName);
+      document.getElementById("headerUserName").textContent = myUserName;
+      document.getElementById("nameSetupModal").classList.add("hidden");
+
+      registerUserOnline();
+
+      const autoMic = document.getElementById("autoStartMicCheckbox").checked;
+      if (autoMic && !isBroadcasting) {
+        startBroadcasting();
+      }
+    }
+
+    function registerUserOnline() {
+      if (!db || !myUserName) return;
+
+      const userRef = db.ref("liveVoice/users/" + myUserId);
+      const streamRef = db.ref("liveVoice/streams/" + myUserId);
+
+      userRef.onDisconnect().remove().catch(() => {});
+      streamRef.onDisconnect().remove().catch(() => {});
+
+      const updatePresence = () => {
+        if (!myUserName) return;
+        userRef.set({
+          userId: myUserId,
+          name: myUserName,
+          online: true,
+          broadcasting: isBroadcasting,
+          lastSeen: firebase.database.ServerValue.TIMESTAMP
+        }).catch(() => {});
+      };
+
+      updatePresence();
+      clearInterval(heartbeatTimer);
+      heartbeatTimer = setInterval(updatePresence, 8000);
+    }
+
+    /*************************************************************************
+     * 5. ONLINE USERS LIST
+     *************************************************************************/
+    function startListeningOnlineUsers() {
+      if (!db) return;
+
+      db.ref(".info/connected").on("value", (snap) => {
+        const connected = !!snap.val();
+        const dot = document.getElementById("fbStatusDot");
+        const txt = document.getElementById("fbStatusText");
+        if (connected) {
+          dot.className = "w-2 h-2 rounded-full bg-emerald-400";
+          txt.textContent = "Firebase Live Connected";
+          if (myUserName) registerUserOnline();
+        } else {
+          dot.className = "w-2 h-2 rounded-full bg-rose-500";
+          txt.textContent = "ऑफ़लाइन — फिर से जुड़ रहा है...";
+        }
+      });
+
+      db.ref("liveVoice/users").on("value", (snap) => {
+        onlineUsersMap = snap.val() || {};
+        renderOnlineUsersList();
+      });
+    }
+
+    function renderOnlineUsersList() {
+      const container = document.getElementById("onlineUsersList");
+      const emptyState = document.getElementById("emptyUsersState");
+      const countBadge = document.getElementById("onlineCountBadge");
+
+      const allUsers = Object.values(onlineUsersMap).filter(u => u && u.name);
+      const otherUsers = allUsers.filter(u => u.userId !== myUserId);
+      const selfUser = allUsers.find(u => u.userId === myUserId);
+
+      countBadge.textContent = `${allUsers.length} Online`;
+
+      Array.from(container.children).forEach(child => {
+        if (child.id !== "emptyUsersState") child.remove();
+      });
+
+      emptyState.classList.toggle("hidden", otherUsers.length > 0);
+
+      otherUsers.forEach(user => {
+        const isBeingListened = listeningToUserId === user.userId;
+        const isSpeaking = !!user.broadcasting;
+
+        const card = document.createElement("button");
+        card.type = "button";
+        card.onclick = async () => {
+          await ensureAudioContext();
+          if (isBeingListened) {
+            stopListening();
+          } else {
+            startListeningToUser(user.userId, user.name);
+          }
+        };
+
+        card.className = `w-full text-left rounded-2xl p-3.5 transition active:scale-[0.98] flex items-center justify-between gap-3 border ${
+          isBeingListened
+            ? "bg-indigo-600/35 border-indigo-400 shadow-lg shadow-indigo-500/20"
+            : "glass-subcard hover:bg-white/10 border-white/10"
+        }`;
+
+        card.innerHTML = `
+          <div class="flex items-center gap-3.5 min-w-0">
+            <div class="relative w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-500/25 to-teal-500/25 border border-emerald-400/30 flex items-center justify-center text-base font-extrabold text-emerald-200 shrink-0">
+              ${escapeHTML(user.name.charAt(0).toUpperCase())}
+              <span class="live-pulse absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-emerald-400 border-2 border-slate-900"></span>
+            </div>
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <span class="font-bold text-sm sm:text-base text-white truncate">${escapeHTML(user.name)}</span>
+                ${isSpeaking
+                  ? '<span class="px-2 py-0.5 rounded-full bg-rose-500/25 border border-rose-400/40 text-rose-200 text-[10px] font-bold">🎙️ LIVE</span>'
+                  : '<span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-semibold">Online</span>'
+                }
+              </div>
+              <p class="text-xs text-slate-300 mt-0.5">
+                ${isBeingListened ? "🔊 फ्रीक्वेंसी और आवाज़ चालू है" : "👆 आवाज़ और फ्रीक्वेंसी देखने के लिए टैप करें"}
+              </p>
+            </div>
+          </div>
+
+          <div class="shrink-0">
+            <span class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold ${
+              isBeingListened ? "bg-rose-500 text-white" : "bg-indigo-500 text-white shadow-md"
+            }">
+              ${isBeingListened ? "Stop" : "सुनें 🔊"}
+            </span>
+          </div>
+        `;
+
+        container.insertBefore(card, emptyState);
+      });
+
+      if (selfUser) {
+        const selfCard = document.createElement("div");
+        selfCard.className = "rounded-2xl px-3.5 py-2.5 bg-white/5 border border-white/10 flex items-center justify-between text-xs text-slate-300";
+        selfCard.innerHTML = `
+          <div class="flex items-center gap-2.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+            <span><strong class="text-white">${escapeHTML(selfUser.name)}</strong> (आप इस फ़ोन पर ऑनलाइन हैं)</span>
+          </div>
+          <span class="text-[11px] text-emerald-300 font-semibold">${isBroadcasting ? "🎙️ Mic ON" : "Mic OFF"}</span>
+        `;
+        container.appendChild(selfCard);
+      }
+
+      if (listeningToUserId && !onlineUsersMap[listeningToUserId]) {
+        showToast(`${listeningToUserName} ऑफ़लाइन हो गए हैं।`);
+        stopListening();
+      }
+    }
+
+    /*************************************************************************
+     * 6. BROADCASTING AUDIO TO FIREBASE (ANDROID CHROME / WEBVIEW SAFE)
+     *************************************************************************/
+    function getSupportedAudioMimeType() {
+      const types = [
+        "audio/webm;codecs=opus",
+        "audio/webm",
+        "audio/mp4",
+        "audio/ogg;codecs=opus"
+      ];
+      if (typeof MediaRecorder === "undefined") return "";
+      for (const t of types) {
+        if (MediaRecorder.isTypeSupported(t)) return t;
+      }
+      return "";
+    }
+
+    async function toggleBroadcasting() {
+      await ensureAudioContext();
+      if (isBroadcasting) {
+        stopBroadcasting();
+      } else {
+        await startBroadcasting();
+      }
+    }
+
+    async function startBroadcasting() {
+      if (!myUserName) {
+        openNameModal();
+        return;
+      }
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showToast("इस ब्राउज़र में माइक्रोफ़ोन सपोर्ट उपलब्ध नहीं है।");
+        return;
+      }
+
+      try {
+        await ensureAudioContext();
+
+        mediaStream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true
+          }
+        });
+
+        isBroadcasting = true;
+        currentSenderLevel = 0;
+        updateMicUI(true);
+        registerUserOnline();
+        await startSenderFrequencyLoop(mediaStream);
+        showToast("🎙️ माइक चालू है!");
+
+        captureAndPushAudioChunk();
+      } catch (err) {
+        console.error("Microphone error:", err);
+        isBroadcasting = false;
+        updateMicUI(false);
+        document.getElementById("securityWarningBanner").classList.remove("hidden");
+        showToast("माइक्रोफ़ोन की अनुमति नहीं मिली।");
+      }
+    }
+
+    function stopBroadcasting() {
+      isBroadcasting = false;
+      currentSenderLevel = 0;
+      clearTimeout(recordLoopTimer);
+      cancelAnimationFrame(senderAnimFrame);
+
+      if (senderSourceNode) {
+        try { senderSourceNode.disconnect(); } catch (e) {}
+        senderSourceNode = null;
+      }
+
+      if (mediaStream) {
+        mediaStream.getTracks().forEach(track => track.stop());
+        mediaStream = null;
+      }
+
+      if (db) {
+        db.ref("liveVoice/streams/" + myUserId).remove().catch(() => {});
+      }
+
+      updateMicUI(false);
+      registerUserOnline();
+      showToast("माइक बंद कर दिया गया है।");
+    }
+
+    function updateMicUI(active) {
+      const btn = document.getElementById("micToggleBtn");
+      const icon = document.getElementById("micBtnIcon");
+      const label = document.getElementById("micBtnLabel");
+      const subtext = document.getElementById("micStatusSubtext");
+      const bar = document.getElementById("broadcastActiveBar");
+      const pulse = document.getElementById("myStatusPulse");
+
+      if (active) {
+        btn.className = "px-4 py-2.5 rounded-2xl font-bold text-xs sm:text-sm flex items-center gap-2 transition active:scale-95 bg-rose-500 hover:bg-rose-400 text-white shadow-lg shadow-rose-500/25";
+        icon.textContent = "⏹️";
+        label.textContent = "Mic बंद करें";
+        subtext.textContent = "आपकी आवाज़ Firebase पर लाइव जा रही है";
+        bar.classList.remove("hidden");
+        pulse.className = "w-3 h-3 rounded-full bg-rose-500 block animate-ping";
+      } else {
+        btn.className = "px-4 py-2.5 rounded-2xl font-bold text-xs sm:text-sm flex items-center gap-2 transition active:scale-95 bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-lg shadow-emerald-500/20";
+        icon.textContent = "🎙️";
+        label.textContent = "Mic ON करें";
+        subtext.textContent = "माइक बंद है — बोलने के लिए ON करें";
+        bar.classList.add("hidden");
+        pulse.className = "w-3 h-3 rounded-full bg-slate-500 block";
+      }
+      renderOnlineUsersList();
+    }
+
+    function captureAndPushAudioChunk() {
+      if (!isBroadcasting || !mediaStream) return;
+
+      const mimeType = getSupportedAudioMimeType();
+      let recorder;
+      try {
+        recorder = mimeType
+          ? new MediaRecorder(mediaStream, { mimeType, audioBitsPerSecond: 24000 })
+          : new MediaRecorder(mediaStream);
+      } catch (e) {
+        try {
+          recorder = mimeType
+            ? new MediaRecorder(mediaStream, { mimeType })
+            : new MediaRecorder(mediaStream);
+        } catch (fallbackErr) {
+          recorder = new MediaRecorder(mediaStream);
+        }
+      }
+
+      const chunks = [];
+      let peakChunkLevel = currentSenderLevel;
+      const levelSampleTimer = setInterval(() => {
+        if (currentSenderLevel > peakChunkLevel) {
+          peakChunkLevel = currentSenderLevel;
+        }
+      }, 100);
+
+      recorder.ondataavailable = (ev) => {
+        if (ev.data && ev.data.size > 0) chunks.push(ev.data);
+      };
+
+      recorder.onstop = () => {
+        clearInterval(levelSampleTimer);
+        if (!isBroadcasting) return;
+
+        // Immediately schedule next 1.2s chunk so speech flows continuously
+        captureAndPushAudioChunk();
+
+        if (chunks.length === 0) return;
+        const blob = new Blob(chunks, { type: recorder.mimeType || "audio/webm" });
+
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          const base64DataUrl = reader.result;
+          if (!base64DataUrl || !db || !isBroadcasting) return;
+
+          chunkSequence++;
+          db.ref("liveVoice/streams/" + myUserId).set({
+            seq: chunkSequence,
+            senderName: myUserName,
+            audioData: base64DataUrl,
+            level: Math.max(peakChunkLevel, currentSenderLevel),
+            timestamp: Date.now()
+          }).catch(() => {});
+        };
+        reader.readAsDataURL(blob);
+      };
+
+      try {
+        recorder.start();
+        recordLoopTimer = setTimeout(() => {
+          if (recorder && recorder.state === "recording") recorder.stop();
+        }, 1200);
+      } catch (err) {
+        clearInterval(levelSampleTimer);
+        stopBroadcasting();
+      }
+    }
+
+    /*************************************************************************
+     * 7. RECEIVING, ANALYSING FREQUENCY & PLAYING AUDIO (WEB AUDIO + FALLBACK)
+     *************************************************************************/
+    async function startListeningToUser(targetUserId, targetName) {
+      if (!db) return;
+
+      stopListening(true);
+      await ensureAudioContext();
+
+      listeningToUserId = targetUserId;
+      listeningToUserName = targetName;
+      lastPlayedSeq = -1;
+      audioQueue = [];
+      isPlayingQueue = false;
+      remoteReportedLevel = 0;
+
+      const playerCard = document.getElementById("listeningPlayerCard");
+      playerCard.classList.remove("hidden");
+      document.getElementById("listeningTargetName").textContent = targetName;
+      document.getElementById("listeningStreamStatus").textContent = "कनेक्ट हो गया — आवाज़ का इंतज़ार है...";
+      document.getElementById("manualAudioResumeBtn").classList.add("hidden");
+
+      renderOnlineUsersList();
+      startListenerFrequencyLoop();
+      showToast(`🔊 ${targetName} की लाइव फ्रीक्वेंसी और आवाज़ चालू है`);
+
+      streamListenerRef = db.ref("liveVoice/streams/" + targetUserId);
+      streamListenerRef.on("value", (snap) => {
+        const packet = snap.val();
+        if (!packet || !packet.audioData) {
+          remoteReportedLevel = 0;
+          document.getElementById("listeningStreamStatus").textContent =
+            `${targetName} का माइक अभी बंद है (बोलने का इंतज़ार...)`;
+          return;
+        }
+
+        if (packet.seq === lastPlayedSeq) return;
+        if (packet.timestamp && Date.now() - packet.timestamp > 10000) return;
+
+        lastPlayedSeq = packet.seq;
+        remoteReportedLevel = typeof packet.level === "number" ? packet.level : 0;
+        document.getElementById("listeningStreamStatus").textContent =
+          remoteReportedLevel > 3
+            ? `🟢 लाइव ऑडियो आ रहा है (Signal: ${remoteReportedLevel}%)`
+            : "🟢 लाइव ऑडियो आ रहा है";
+
+        if (audioQueue.length >= 2) {
+          audioQueue.shift();
+        }
+        audioQueue.push(packet.audioData);
+        processAudioPlaybackQueue();
+      });
+    }
+
+    function stopListening(silent = false) {
+      if (streamListenerRef) {
+        streamListenerRef.off();
+        streamListenerRef = null;
+      }
+
+      cancelAnimationFrame(listenerAnimFrame);
+      listeningToUserId = null;
+      listeningToUserName = "";
+      audioQueue = [];
+      isPlayingQueue = false;
+      remoteReportedLevel = 0;
+
+      if (activeBufferSource) {
+        try { activeBufferSource.stop(); } catch (e) {}
+        activeBufferSource = null;
+      }
+
+      if (activeHtmlAudio) {
+        activeHtmlAudio.pause();
+        activeHtmlAudio.src = "";
+        activeHtmlAudio = null;
+      }
+
+      document.getElementById("listeningPlayerCard").classList.add("hidden");
+      renderOnlineUsersList();
+
+      if (!silent) showToast("सुनना बंद कर दिया गया है।");
+    }
+
+    function dataUrlToArrayBuffer(dataUrl) {
+      const base64Index = dataUrl.indexOf(",");
+      if (base64Index === -1) return null;
+      const base64 = dataUrl.substring(base64Index + 1);
+      const binaryString = atob(base64);
+      const len = binaryString.length;
+      const bytes = new Uint8Array(len);
+      for (let i = 0; i < len; i++) {
+        bytes[i] = binaryString.charCodeAt(i);
+      }
+      return bytes.buffer;
+    }
+
+    async function processAudioPlaybackQueue() {
+      if (isPlayingQueue || audioQueue.length === 0 || !listeningToUserId) return;
+
+      isPlayingQueue = true;
+      const nextDataUrl = audioQueue.shift();
+      const ctx = await ensureAudioContext();
+
+      if (ctx && ctx.state === "suspended") {
+        document.getElementById("manualAudioResumeBtn").classList.remove("hidden");
+      }
+
+      const finishChunk = () => {
+        isPlayingQueue = false;
+        activeBufferSource = null;
+        activeHtmlAudio = null;
+        if (audioQueue.length > 0 && listeningToUserId) {
+          processAudioPlaybackQueue();
+        }
+      };
+
+      // Primary: Decode via Web Audio API so exact real-time frequency bars & loud speaker output work together
+      if (ctx) {
+        try {
+          const arrayBuf = dataUrlToArrayBuffer(nextDataUrl);
+          if (arrayBuf) {
+            const audioBuffer = await ctx.decodeAudioData(arrayBuf);
+            if (!listeningToUserId) return;
+
+            const source = ctx.createBufferSource();
+            source.buffer = audioBuffer;
+            source.connect(playbackGainNode);
+            activeBufferSource = source;
+
+            source.onended = finishChunk;
+            source.start(0);
+            return;
+          }
+        } catch (decodeErr) {
+          // Fallback to HTML5 Audio element if browser doesn't decode WebM/Opus via decodeAudioData (e.g. Safari)
+          console.warn("WebAudio decode fallback to HTML5 Audio:", decodeErr);
+        }
+      }
+
+      // Fallback: HTML5 Audio connected to AnalyserNode
+      try {
+        const audio = new Audio(nextDataUrl);
+        audio.crossOrigin = "anonymous";
+        audio.volume = playbackVolume;
+        activeHtmlAudio = audio;
+
+        if (ctx && listenerAnalyser) {
+          try {
+            const mediaSrc = ctx.createMediaElementSource(audio);
+            mediaSrc.connect(listenerAnalyser);
+          } catch (e) {}
+        }
+
+        audio.onended = finishChunk;
+        audio.onerror = finishChunk;
+        await audio.play();
+      } catch (playErr) {
+        document.getElementById("manualAudioResumeBtn").classList.remove("hidden");
+        finishChunk();
+      }
+    }
+
+    function updatePlaybackVolume(val) {
+      playbackVolume = parseFloat(val);
+      if (playbackGainNode) {
+        playbackGainNode.gain.value = playbackVolume;
+      }
+      if (activeHtmlAudio) {
+        activeHtmlAudio.volume = playbackVolume;
+      }
+    }
+
+    /*************************************************************************
+     * 8. BOOT APPLICATION
+     *************************************************************************/
+    window.addEventListener("DOMContentLoaded", () => {
+      buildFrequencyBars();
+      checkEnvironmentSecurity();
+      startListeningOnlineUsers();
+
+      if (myUserName) {
+        document.getElementById("headerUserName").textContent = myUserName;
+        registerUserOnline();
+      } else {
+        openNameModal();
+      }
+    });
+
+    // Global touch/click listener to keep AudioContext unlocked on mobile
+    document.addEventListener("pointerdown", () => {
+      if (sharedAudioCtx && sharedAudioCtx.state === "suspended") {
+        sharedAudioCtx.resume().then(() => {
+          document.getElementById("manualAudioResumeBtn").classList.add("hidden");
+        }).catch(() => {});
+      }
+    });
+
+    window.addEventListener("beforeunload", () => {
+      if (db && myUserId) {
+        db.ref("liveVoice/users/" + myUserId).remove();
+        db.ref("liveVoice/streams/" + myUserId).remove();
+      }
+    });
+  </script>
+</body>
+</html>
