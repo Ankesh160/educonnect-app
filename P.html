@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="hi" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>Multi-View YouTube Player</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    input {
+      user-select: text;
+    }
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #09090b;
+      color: #f4f4f5;
+      overflow-x: hidden;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #18181b;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #3f3f46;
+      border-radius: 9999px;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .video-aspect {
+      position: relative;
+      width: 100%;
+      padding-top: 56.25%; /* 16:9 Aspect Ratio */
+      background-color: #000000;
+    }
+    .video-aspect iframe,
+    .video-aspect > div {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Control Bar (Safe top padding for mobile floating close buttons) -->
+  <header class="sticky top-0 z-40 bg-zinc-950/95 backdrop-blur-md border-b border-zinc-800/80 pt-[52px] sm:pt-4 px-3 sm:px-6 pb-3 shadow-xl">
+    <div class="max-w-7xl mx-auto flex flex-col gap-3">
+      
+      <!-- Brand Header & Active Counter -->
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 shrink-0 rounded-xl bg-gradient-to-br from-red-600 to-rose-700 flex items-center justify-center shadow-lg shadow-red-600/25">
+            <svg class="w-4 h-4 text-white fill-current" viewBox="0 0 24 24">
+              <path d="M8 5v14l11-7z"/>
+            </svg>
+          </div>
+          <div class="truncate">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight text-white leading-none truncate">
+              MultiView <span class="text-red-500">YT</span>
+            </h1>
+            <p class="text-[11px] text-zinc-400 mt-1 truncate">YouTube Official IFrame API • मल्टी-स्क्रीन प्लेयर</p>
+          </div>
+        </div>
+
+        <!-- Status Badge & Global Controls -->
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <span id="statusBadge" class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-zinc-900 border border-zinc-800 text-zinc-400">
+            <span id="statusDot" class="w-2 h-2 rounded-full bg-zinc-600"></span>
+            <span id="statusText">तैयार (Ready)</span>
+          </span>
+
+          <!-- Mute/Unmute Video #1 -->
+          <button id="audioToggleBtn" onclick="toggleFirstVideoAudio()" disabled
+            class="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs font-medium bg-zinc-900 border border-zinc-800 text-zinc-300 hover:text-white hover:bg-zinc-800 disabled:opacity-40 disabled:pointer-events-none transition-all">
+            <svg id="iconMuted" class="w-4 h-4 text-red-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+            </svg>
+            <svg id="iconUnmuted" class="w-4 h-4 text-emerald-400 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+            </svg>
+            <span id="audioBtnLabel">#1 Mute</span>
+          </button>
+
+          <!-- Play All / Pause All -->
+          <button id="playPauseAllBtn" onclick="togglePlayPauseAll()" disabled
+            class="flex items-center gap-1 px-2.5 sm:px-3 py-2 rounded-xl text-xs font-medium bg-zinc-900 border border-zinc-800 text-zinc-300 hover:text-white hover:bg-zinc-800 disabled:opacity-40 disabled:pointer-events-none transition-all">
+            <span id="playPauseAllLabel">⏸ Pause All</span>
+          </button>
+
+          <!-- Clear All Button -->
+          <button id="clearBtn" onclick="clearAllVideos()" disabled
+            class="flex items-center gap-1 px-2.5 sm:px-3 py-2 rounded-xl text-xs font-medium bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-red-400 hover:border-red-900/50 hover:bg-red-950/30 disabled:opacity-40 disabled:pointer-events-none transition-all">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+            <span class="hidden sm:inline">Clear</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- URL Input & Action Row -->
+      <div class="flex flex-col sm:flex-row gap-2">
+        <div class="relative flex-1 flex items-center">
+          <input type="text" id="ytUrlInput" 
+            value="https://youtu.be/q-zYBTVU7KA"
+            placeholder="YouTube वीडियो या Shorts लिंक पेस्ट करें..."
+            class="w-full pl-3.5 pr-28 py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-red-500 focus:ring-1 focus:ring-red-500 transition-all">
+          <div class="absolute right-1.5 flex items-center gap-1">
+            <button onclick="clearUrlInput()" title="लिंक साफ़ करें"
+              class="px-2 py-1 rounded-lg bg-zinc-800/80 hover:bg-zinc-700 text-[11px] font-medium text-zinc-400 hover:text-white transition-colors">
+              ✕
+            </button>
+            <button onclick="pasteFromClipboard()" 
+              class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-[11px] font-medium text-zinc-200 transition-colors">
+              Paste
+            </button>
+          </div>
+        </div>
+
+        <!-- Custom Count & Play Button -->
+        <div class="flex items-center gap-2">
+          <div class="flex items-center bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-1.5">
+            <span class="text-xs text-zinc-400 mr-2">संख्या:</span>
+            <input type="number" id="videoCountInput" value="4" min="1" max="30"
+              class="w-12 bg-transparent text-center text-sm font-bold text-white focus:outline-none">
+          </div>
+
+          <button id="mainPlayBtn" onclick="startMultiVideos()" 
+            class="flex-1 sm:flex-initial flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 active:scale-[0.98] text-sm font-semibold text-white shadow-lg shadow-red-600/25 transition-all cursor-pointer">
+            <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24">
+              <path d="M8 5v14l11-7z"/>
+            </svg>
+            <span>▶ चलाएं (Play)</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Quick Preset Pills & Engine Mode / Download -->
+      <div class="flex items-center justify-between gap-2 overflow-x-auto pb-0.5 no-scrollbar">
+        <div class="flex items-center gap-1.5 shrink-0">
+          <span class="text-[11px] text-zinc-500 mr-0.5">Presets:</span>
+          <button onclick="setPresetCount(2)" data-preset="2" class="preset-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-zinc-900 border border-zinc-800 text-zinc-300 hover:border-zinc-600 transition-all">2x</button>
+          <button onclick="setPresetCount(4)" data-preset="4" class="preset-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-red-600/20 border border-red-500/50 text-red-400 transition-all">4x</button>
+          <button onclick="setPresetCount(6)" data-preset="6" class="preset-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-zinc-900 border border-zinc-800 text-zinc-300 hover:border-zinc-600 transition-all">6x</button>
+          <button onclick="setPresetCount(10)" data-preset="10" class="preset-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-zinc-900 border border-zinc-800 text-zinc-300 hover:border-zinc-600 transition-all">10x</button>
+          <button onclick="setPresetCount(16)" data-preset="16" class="preset-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-zinc-900 border border-zinc-800 text-zinc-300 hover:border-zinc-600 transition-all">16x</button>
+          <button onclick="setPresetCount(20)" data-preset="20" class="preset-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-zinc-900 border border-zinc-800 text-zinc-300 hover:border-zinc-600 transition-all">20x</button>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="engineToggleBtn" onclick="togglePlayerEngine()" 
+            class="px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-zinc-900 border border-zinc-800 text-zinc-300 hover:border-zinc-600 transition-all">
+            Engine: YT API
+          </button>
+          <button onclick="downloadStandaloneHTML()" 
+            class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-emerald-950/60 border border-emerald-700/50 text-emerald-300 hover:bg-emerald-900/60 transition-all">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            <span>Download HTML</span>
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- Inline Notification Toast -->
+  <div id="toastBox" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 transform translate-y-2">
+    <div class="px-4 py-2.5 rounded-xl bg-zinc-900/95 border border-zinc-700 text-xs sm:text-sm font-medium text-white shadow-2xl flex items-center gap-2 backdrop-blur-md">
+      <span id="toastIcon" class="w-2 h-2 rounded-full bg-red-500"></span>
+      <span id="toastMsg">संदेश</span>
+    </div>
+  </div>
+
+  <!-- Main Video Grid Container -->
+  <main class="flex-1 p-2.5 sm:p-4 max-w-[1800px] w-full mx-auto flex flex-col justify-between">
+    
+    <div>
+      <!-- Error 153 / Local File Origin Helper Banner -->
+      <div id="errorHelperBanner" class="hidden mb-3 px-3.5 py-2.5 rounded-xl bg-amber-950/50 border border-amber-700/50 text-xs text-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <span class="font-semibold text-amber-400">प्लेयर नोट (Error 153 बचाव):</span> कुछ वीडियो या लोकल फाइल (`content://`) में YouTube Referer ब्लॉक कर सकता है। यदि कोई वीडियो न चले, तो ऊपर <b>Engine: Direct Embed</b> पर स्विच करें या डेमो वीडियो टेस्ट करें।
+        </div>
+        <button onclick="switchToFallbackEngine()" class="shrink-0 px-3 py-1.5 rounded-lg bg-amber-500 text-zinc-950 font-semibold hover:bg-amber-400 transition-colors">
+          Direct Embed आज़माएं
+        </button>
+      </div>
+
+      <!-- Empty State -->
+      <div id="emptyState" class="min-h-[55vh] flex flex-col items-center justify-center text-center px-4 py-8">
+        <div class="w-16 h-16 rounded-2xl bg-zinc-900 border border-zinc-800 flex items-center justify-center mb-4 shadow-inner">
+          <svg class="w-8 h-8 text-red-500" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z" />
+          </svg>
+        </div>
+        <h2 class="text-base sm:text-lg font-semibold text-zinc-200">मल्टी-स्क्रीन वीडियो चलाने के लिए तैयार</h2>
+        <p class="text-xs sm:text-sm text-zinc-400 max-w-md mt-1.5 leading-relaxed">
+          ऊपर YouTube लिंक डालें, स्क्रीन की संख्या चुनें (1 से 30) और <span class="text-red-400 font-semibold">"▶ चलाएं (Play)"</span> बटन दबाएं।
+        </p>
+        <div class="flex flex-wrap items-center justify-center gap-2 mt-5">
+          <button onclick="startMultiVideos()" class="px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-xs font-semibold text-white shadow-lg shadow-red-600/20 transition-all">
+            मौजूदा लिंक चलाएं (4 स्क्रीन)
+          </button>
+          <button onclick="loadDemoVideo()" class="px-4 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs font-medium text-zinc-300 transition-colors">
+            डेमो वीडियो टेस्ट करें (10 स्क्रीन)
+          </button>
+        </div>
+      </div>
+
+      <!-- Adaptive Responsive Grid (2 columns on mobile, 3-4 on desktop) -->
+      <div id="videoGrid" class="hidden grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-3"></div>
+    </div>
+
+    <!-- Helpful Technical Note at the Bottom -->
+    <footer class="mt-8 pt-4 border-t border-zinc-900 text-center px-2">
+      <p class="text-[11px] text-zinc-500 max-w-2xl mx-auto leading-relaxed">
+        <strong class="text-zinc-400">जरूरी सुझाव:</strong> यह प्लेयर आधिकारिक YouTube IFrame API और YouTube Embed नीतियों का पालन करता है। यदि आप इस HTML फ़ाइल को अपने फ़ोन के लोकल फ़ाइल मैनेजर (<code class="text-zinc-400">content://</code> या <code class="text-zinc-400">file://</code>) से खोलते हैं, तो Android ब्राउज़र सुरक्षा कारणों से HTTP Referer हेडर हटा देता है जिससे YouTube पर <b>Error 153</b> आ सकता है। 100% बिना रुकावट चलाने के लिए इसे <b>GitHub Pages</b>, <b>Netlify</b> या <code class="text-zinc-400">http://localhost</code> पर होस्ट करके खोलें।
+      </p>
+    </footer>
+
+  </main>
+
+  <script>
+    // Global State
+    let ytPlayers = [];
+    let isYTApiReady = false;
+    let pendingRender = null;
+    let currentVideoId = null;
+    let currentCount = 4;
+    let isFirstVideoUnmuted = false;
+    let isAllPaused = false;
+    let useFallbackIframe = false;
+    let toastTimeout = null;
+
+    // Load Official YouTube IFrame Player API asynchronously
+    (function loadYouTubeIFrameAPI() {
+      if (window.YT && window.YT.Player) {
+        isYTApiReady = true;
+        return;
+      }
+      const tag = document.createElement('script');
+      tag.src = 'https://www.youtube.com/iframe_api';
+      tag.async = true;
+      tag.onerror = function() {
+        // If API script fails to load (e.g., offline or restricted network), automatically switch to Direct Embed
+        useFallbackIframe = true;
+        updateEngineButtonUI();
+      };
+      const firstScriptTag = document.getElementsByTagName('script')[0];
+      firstScriptTag.parentNode.insertBefore(tag, firstScriptTag);
+    })();
+
+    // YouTube API Global Callback
+    window.onYouTubeIframeAPIReady = function() {
+      isYTApiReady = true;
+      if (pendingRender) {
+        const { videoId, count } = pendingRender;
+        pendingRender = null;
+        renderVideoPlayers(videoId, count);
+      }
+    };
+
+    // Resolve valid HTTPS origin parameter required by YouTube Embed Policy
+    function getValidOriginParam() {
+      try {
+        if (window.location && window.location.protocol && window.location.protocol.startsWith('http')) {
+          return window.location.origin;
+        }
+      } catch (e) {}
+      return 'https://www.youtube.com';
+    }
+
+    // Extract clean 11-character YouTube Video ID from any URL format
+    function extractYouTubeId(url) {
+      if (!url) return null;
+      const trimmed = url.trim();
+      if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) {
+        return trimmed;
+      }
+      try {
+        const parsed = new URL(trimmed.startsWith('http') ? trimmed : 'https://' + trimmed);
+        const host = parsed.hostname.replace(/^www\./, '').replace(/^m\./, '');
+        if (host === 'youtu.be') {
+          const id = parsed.pathname.split('/').filter(Boolean)[0];
+          if (id && /^[a-zA-Z0-9_-]{11}$/.test(id)) return id;
+        }
+        if (host.endsWith('youtube.com')) {
+          const vParam = parsed.searchParams.get('v');
+          if (vParam && /^[a-zA-Z0-9_-]{11}$/.test(vParam)) return vParam;
+          const parts = parsed.pathname.split('/').filter(Boolean);
+          if (parts.length >= 2 && ['shorts', 'embed', 'v', 'live'].includes(parts[0])) {
+            if (/^[a-zA-Z0-9_-]{11}$/.test(parts[1])) return parts[1];
+          }
+        }
+      } catch (e) {}
+      const regex = /(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?|shorts|live)\/|.*[?&]v=)|youtu\.be\/)([a-zA-Z0-9_-]{11})/i;
+      const match = trimmed.match(regex);
+      return match ? match[1] : null;
+    }
+
+    // Show non-intrusive toast message
+    function showToast(message, isError = false) {
+      const box = document.getElementById('toastBox');
+      const msg = document.getElementById('toastMsg');
+      const icon = document.getElementById('toastIcon');
+
+      msg.textContent = message;
+      icon.className = `w-2 h-2 rounded-full ${isError ? 'bg-red-500' : 'bg-emerald-400'}`;
+
+      box.classList.remove('opacity-0', 'translate-y-2');
+      box.classList.add('opacity-100', 'translate-y-0');
+
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        box.classList.remove('opacity-100', 'translate-y-0');
+        box.classList.add('opacity-0', 'translate-y-2');
+      }, 2800);
+    }
+
+    // Paste from clipboard
+    async function pasteFromClipboard() {
+      try {
+        if (navigator.clipboard && navigator.clipboard.readText) {
+          const text = await navigator.clipboard.readText();
+          if (text) {
+            document.getElementById('ytUrlInput').value = text.trim();
+            showToast('लिंक पेस्ट हो गया!');
+            return;
+          }
+        }
+      } catch (err) {}
+      const input = document.getElementById('ytUrlInput');
+      input.focus();
+      input.select();
+      showToast('इनपुट बॉक्स में दबाकर Paste चुनें');
+    }
+
+    // Clear URL input box
+    function clearUrlInput() {
+      const input = document.getElementById('ytUrlInput');
+      input.value = '';
+      input.focus();
+    }
+
+    // Select preset screen count
+    function setPresetCount(count) {
+      document.getElementById('videoCountInput').value = count;
+      document.querySelectorAll('.preset-btn').forEach(btn => {
+        const val = parseInt(btn.getAttribute('data-preset'), 10);
+        if (val === count) {
+          btn.className = 'preset-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-red-600/20 border border-red-500/50 text-red-400 transition-all';
+        } else {
+          btn.className = 'preset-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-zinc-900 border border-zinc-800 text-zinc-300 hover:border-zinc-600 transition-all';
+        }
+      });
+      if (currentVideoId) {
+        startMultiVideos();
+      }
+    }
+
+    // Destroy existing YT.Player instances cleanly
+    function destroyAllPlayers() {
+      ytPlayers.forEach(player => {
+        try {
+          if (player && typeof player.destroy === 'function') {
+            player.destroy();
+          }
+        } catch (e) {}
+      });
+      ytPlayers = [];
+    }
+
+    // Start playing multi-view videos
+    function startMultiVideos() {
+      const urlVal = document.getElementById('ytUrlInput').value;
+      const videoId = extractYouTubeId(urlVal);
+
+      if (!videoId) {
+        showToast('कृपया सही YouTube वीडियो या Shorts लिंक डालें!', true);
+        return;
+      }
+
+      let count = parseInt(document.getElementById('videoCountInput').value, 10);
+      if (isNaN(count) || count < 1) count = 1;
+      if (count > 30) {
+        count = 30;
+        document.getElementById('videoCountInput').value = 30;
+        showToast('अधिकतम 30 स्क्रीन एक साथ सेट की गई हैं');
+      }
+
+      currentVideoId = videoId;
+      currentCount = count;
+      isFirstVideoUnmuted = false;
+      isAllPaused = false;
+      updateAudioButtonUI();
+      updatePlayPauseAllUI();
+
+      // Show helper banner if opened via file:// or content://
+      if (!window.location.protocol.startsWith('http')) {
+        document.getElementById('errorHelperBanner').classList.remove('hidden');
+      }
+
+      if (!useFallbackIframe && !isYTApiReady && !(window.YT && window.YT.Player)) {
+        pendingRender = { videoId, count };
+        showToast('YouTube प्लेयर लोड हो रहा है...');
+        // Safety fallback if API takes longer than 2.5s
+        setTimeout(() => {
+          if (pendingRender && !isYTApiReady) {
+            useFallbackIframe = true;
+            updateEngineButtonUI();
+            const p = pendingRender;
+            pendingRender = null;
+            renderVideoPlayers(p.videoId, p.count);
+          }
+        }, 2500);
+        return;
+      }
+
+      renderVideoPlayers(videoId, count);
+    }
+
+    // Load a guaranteed embeddable demo video with 10 screens
+    function loadDemoVideo() {
+      document.getElementById('ytUrlInput').value = 'https://www.youtube.com/watch?v=aqz-KE-bpKQ';
+      setPresetCount(10);
+      startMultiVideos();
+    }
+
+    // Render all screens using Official YouTube IFrame API (or compliant Direct Embed fallback)
+    function renderVideoPlayers(videoId, count) {
+      destroyAllPlayers();
+
+      const grid = document.getElementById('videoGrid');
+      const emptyState = document.getElementById('emptyState');
+
+      emptyState.classList.add('hidden');
+      grid.classList.remove('hidden');
+      grid.innerHTML = '';
+
+      // Adaptive grid columns: 1 col if count=1, 2 cols on mobile, 3-4 on larger screens
+      if (count === 1) {
+        grid.className = 'grid grid-cols-1 max-w-3xl mx-auto gap-3';
+      } else if (count === 2) {
+        grid.className = 'grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3';
+      } else {
+        grid.className = 'grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-3';
+      }
+
+      const validOrigin = getValidOriginParam();
+      const widgetReferrer = window.location.protocol.startsWith('http') ? window.location.href : 'https://www.youtube.com/';
+
+      for (let i = 0; i < count; i++) {
+        const isFirst = (i === 0);
+        const card = document.createElement('div');
+        card.id = `card_${i}`;
+        card.className = 'relative rounded-xl overflow-hidden bg-zinc-900 border border-zinc-800/90 shadow-md transition-colors';
+
+        // Screen Badge (#1, #2, etc.)
+        const badge = document.createElement('div');
+        badge.id = `badge_${i}`;
+        badge.className = 'absolute top-1.5 left-1.5 z-10 px-1.5 py-0.5 rounded-md bg-black/80 backdrop-blur-sm text-[10px] font-semibold text-zinc-200 pointer-events-none flex items-center gap-1';
+        badge.innerHTML = `<span>#${i + 1}</span>`;
+
+        const aspectWrapper = document.createElement('div');
+        aspectWrapper.className = 'video-aspect';
+
+        if (!useFallbackIframe && window.YT && window.YT.Player) {
+          // Official YouTube IFrame Player API target container
+          const playerDiv = document.createElement('div');
+          playerDiv.id = `yt_player_${i}`;
+          aspectWrapper.appendChild(playerDiv);
+          card.appendChild(badge);
+          card.appendChild(aspectWrapper);
+          grid.appendChild(card);
+
+          const playerInstance = new YT.Player(`yt_player_${i}`, {
+            host: 'https://www.youtube.com',
+            videoId: videoId,
+            playerVars: {
+              autoplay: 1,
+              mute: 1,
+              loop: 1,
+              playlist: videoId,
+              playsinline: 1,
+              rel: 0,
+              controls: 1, // Official YouTube controls enabled per YouTube Policy
+              origin: validOrigin,
+              widget_referrer: widgetReferrer
+            },
+            events: {
+              onReady: function(event) {
+                try {
+                  const iframeEl = event.target.getIframe();
+                  if (iframeEl) {
+                    iframeEl.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+                    iframeEl.setAttribute('allow', 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share');
+                  }
+                  if (isFirst && isFirstVideoUnmuted) {
+                    event.target.unMute();
+                  } else {
+                    event.target.mute();
+                  }
+                  event.target.playVideo();
+                } catch (e) {}
+              },
+              onStateChange: function(event) {
+                // Ensure seamless looping if playlist loop stalls
+                if (event.data === YT.PlayerState.ENDED) {
+                  try {
+                    event.target.seekTo(0);
+                    event.target.playVideo();
+                  } catch (e) {}
+                }
+              },
+              onError: function(event) {
+                // Error 153 / 101 / 150 handler
+                document.getElementById('errorHelperBanner').classList.remove('hidden');
+              }
+            }
+          });
+
+          ytPlayers.push(playerInstance);
+        } else {
+          // Compliant Direct Embed Fallback Mode
+          const iframe = document.createElement('iframe');
+          iframe.id = `yt_iframe_${i}`;
+          iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+          iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+          iframe.allowFullscreen = true;
+
+          const params = new URLSearchParams({
+            autoplay: '1',
+            mute: (isFirst && isFirstVideoUnmuted) ? '0' : '1',
+            loop: '1',
+            playlist: videoId,
+            playsinline: '1',
+            rel: '0',
+            controls: '1',
+            enablejsapi: '1',
+            origin: validOrigin,
+            widget_referrer: widgetReferrer
+          });
+
+          iframe.src = `https://www.youtube.com/embed/${videoId}?${params.toString()}`;
+          aspectWrapper.appendChild(iframe);
+          card.appendChild(badge);
+          card.appendChild(aspectWrapper);
+          grid.appendChild(card);
+        }
+      }
+
+      updateHeaderControls(true, count);
+      showToast(`${count} स्क्रीन पर वीडियो शुरू हो गया!`);
+    }
+
+    // Toggle Audio on Screen #1 using YT API (or iframe reload in fallback mode)
+    function toggleFirstVideoAudio() {
+      if (!currentVideoId) return;
+      isFirstVideoUnmuted = !isFirstVideoUnmuted;
+      updateAudioButtonUI();
+
+      const card0 = document.getElementById('card_0');
+      const badge0 = document.getElementById('badge_0');
+
+      if (!useFallbackIframe && ytPlayers[0]) {
+        try {
+          if (isFirstVideoUnmuted) {
+            ytPlayers[0].unMute();
+            ytPlayers[0].setVolume(100);
+          } else {
+            ytPlayers[0].mute();
+          }
+        } catch (e) {}
+      } else {
+        const iframe0 = document.getElementById('yt_iframe_0');
+        if (iframe0) {
+          const validOrigin = getValidOriginParam();
+          const params = new URLSearchParams({
+            autoplay: '1',
+            mute: isFirstVideoUnmuted ? '0' : '1',
+            loop: '1',
+            playlist: currentVideoId,
+            playsinline: '1',
+            rel: '0',
+            controls: '1',
+            origin: validOrigin
+          });
+          iframe0.src = `https://www.youtube.com/embed/${currentVideoId}?${params.toString()}`;
+        }
+      }
+
+      if (badge0) {
+        badge0.innerHTML = `<span>#1</span>${isFirstVideoUnmuted ? '<span class="text-emerald-400">🔊</span>' : ''}`;
+      }
+      if (card0) {
+        if (isFirstVideoUnmuted) {
+          card0.classList.remove('border-zinc-800/90');
+          card0.classList.add('border-emerald-500/70');
+        } else {
+          card0.classList.add('border-zinc-800/90');
+          card0.classList.remove('border-emerald-500/70');
+        }
+      }
+
+      showToast(isFirstVideoUnmuted ? 'स्क्रीन #1 की आवाज़ चालू (Sound On)' : 'सभी स्क्रीन म्यूट (Muted)');
+    }
+
+    // Play All / Pause All via YT API or postMessage
+    function togglePlayPauseAll() {
+      if (!currentVideoId) return;
+      isAllPaused = !isAllPaused;
+      updatePlayPauseAllUI();
+
+      if (!useFallbackIframe && ytPlayers.length > 0) {
+        ytPlayers.forEach(p => {
+          try {
+            if (isAllPaused) {
+              p.pauseVideo();
+            } else {
+              p.playVideo();
+            }
+          } catch (e) {}
+        });
+      } else {
+        const funcName = isAllPaused ? 'pauseVideo' : 'playVideo';
+        document.querySelectorAll('#videoGrid iframe').forEach(frame => {
+          try {
+            frame.contentWindow.postMessage(JSON.stringify({
+              event: 'command',
+              func: funcName,
+              args: []
+            }), '*');
+          } catch (e) {}
+        });
+      }
+
+      showToast(isAllPaused ? 'सभी वीडियो पॉज़ (Paused)' : 'सभी वीडियो चालू (Playing)');
+    }
+
+    // Clear all screens & free RAM
+    function clearAllVideos() {
+      destroyAllPlayers();
+      currentVideoId = null;
+      isFirstVideoUnmuted = false;
+      isAllPaused = false;
+
+      const grid = document.getElementById('videoGrid');
+      const emptyState = document.getElementById('emptyState');
+
+      grid.innerHTML = '';
+      grid.classList.add('hidden');
+      emptyState.classList.remove('hidden');
+
+      updateAudioButtonUI();
+      updatePlayPauseAllUI();
+      updateHeaderControls(false, 0);
+      showToast('सभी स्क्रीन बंद कर दी गईं');
+    }
+
+    // Toggle between YT IFrame API and Direct Embed mode
+    function togglePlayerEngine() {
+      useFallbackIframe = !useFallbackIframe;
+      updateEngineButtonUI();
+      if (currentVideoId) {
+        renderVideoPlayers(currentVideoId, currentCount);
+      } else {
+        showToast(useFallbackIframe ? 'Engine: Direct Embed सेट किया गया' : 'Engine: YT API सेट किया गया');
+      }
+    }
+
+    function switchToFallbackEngine() {
+      useFallbackIframe = true;
+      updateEngineButtonUI();
+      if (currentVideoId) {
+        renderVideoPlayers(currentVideoId, currentCount);
+      }
+    }
+
+    function updateEngineButtonUI() {
+      const btn = document.getElementById('engineToggleBtn');
+      btn.textContent = useFallbackIframe ? 'Engine: Direct Embed' : 'Engine: YT API';
+    }
+
+    function updateAudioButtonUI() {
+      const iconMuted = document.getElementById('iconMuted');
+      const iconUnmuted = document.getElementById('iconUnmuted');
+      const label = document.getElementById('audioBtnLabel');
+
+      if (isFirstVideoUnmuted) {
+        iconMuted.classList.add('hidden');
+        iconUnmuted.classList.remove('hidden');
+        label.textContent = '#1 Sound On';
+      } else {
+        iconMuted.classList.remove('hidden');
+        iconUnmuted.classList.add('hidden');
+        label.textContent = '#1 Mute';
+      }
+    }
+
+    function updatePlayPauseAllUI() {
+      const label = document.getElementById('playPauseAllLabel');
+      label.textContent = isAllPaused ? '▶ Play All' : '⏸ Pause All';
+    }
+
+    function updateHeaderControls(isActive, count) {
+      const audioBtn = document.getElementById('audioToggleBtn');
+      const playPauseBtn = document.getElementById('playPauseAllBtn');
+      const clearBtn = document.getElementById('clearBtn');
+      const statusDot = document.getElementById('statusDot');
+      const statusText = document.getElementById('statusText');
+
+      audioBtn.disabled = !isActive;
+      playPauseBtn.disabled = !isActive;
+      clearBtn.disabled = !isActive;
+
+      if (isActive) {
+        statusDot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+        statusText.textContent = `${count} स्क्रीन लाइव`;
+      } else {
+        statusDot.className = 'w-2 h-2 rounded-full bg-zinc-600';
+        statusText.textContent = 'तैयार (Ready)';
+      }
+    }
+
+    // Download complete standalone HTML file
+    function downloadStandaloneHTML() {
+      const docHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      const blob = new Blob([docHtml], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'MultiView-YT-Player.html';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('HTML फ़ाइल डाउनलोड हो रही है');
+    }
+  </script>
+
+</body>
+</html>
