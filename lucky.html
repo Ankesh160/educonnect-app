@@ -1,2040 +1,583 @@
 <!DOCTYPE html>
-<html lang="hi">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>AR Face Shooter // 3D Tactical</title>
-
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stage 2: Tense Diagnostic Quiz</title>
+  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet">
-
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-
-  <script src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api/dist/face-api.min.js"></script>
-
+  <!-- Google Fonts: Inter & Noto Sans Devanagari -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-      user-select: none;
-    }
-
     body {
-      margin: 0;
-      padding: 0;
-      background-color: #020617;
-      color: #f8fafc;
-      font-family: 'Inter', sans-serif;
-      min-height: 100dvh;
-      overflow-x: hidden;
+      font-family: 'Inter', 'Noto Sans Devanagari', sans-serif;
+      background: linear-gradient(135deg, #f1f5f9 0%, #e0e7ff 100%);
     }
-
-    .font-tactical {
-      font-family: 'Orbitron', monospace;
+    .option-card input:checked + div {
+      border-color: #4f46e5;
+      background-color: #eef2ff;
+      color: #312e81;
+      box-shadow: 0 0 0 1px #4f46e5;
     }
-
-    .cyber-grid {
-      background-image:
-        linear-gradient(to right, rgba(6, 182, 212, 0.08) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(6, 182, 212, 0.08) 1px, transparent 1px);
-      background-size: 28px 28px;
-    }
-
-    @keyframes damageFlash {
-      0% { opacity: 0.78; }
-      100% { opacity: 0; }
-    }
-    .animate-damage {
-      animation: damageFlash 0.38s ease-out forwards;
-    }
-
-    @keyframes muzzleFlash {
-      0% { opacity: 0.95; transform: translateX(-50%) scale(0.7); }
-      100% { opacity: 0; transform: translateX(-50%) scale(1.9); }
-    }
-    .animate-muzzle {
-      animation: muzzleFlash 0.16s ease-out forwards;
-    }
-
-    @keyframes hitMarkerPop {
-      0% { opacity: 1; transform: translate(-50%, -50%) scale(0.6) rotate(45deg); }
-      60% { opacity: 1; transform: translate(-50%, -50%) scale(1.25) rotate(45deg); }
-      100% { opacity: 0; transform: translate(-50%, -50%) scale(1.45) rotate(45deg); }
-    }
-    .animate-hit-marker {
-      animation: hitMarkerPop 0.28s ease-out forwards;
-    }
-
-    @keyframes gunIdleSway {
-      0%, 100% { transform: translateX(-50%) translateY(0px) rotate(0deg); }
-      50% { transform: translateX(-50%) translateY(-6px) rotate(0.7deg); }
-    }
-    .gun-idle {
-      animation: gunIdleSway 2.8s ease-in-out infinite;
-    }
-
-    @keyframes gunRecoilKick {
-      0% { transform: translateX(-50%) translateY(0px) scale(1) rotate(0deg); }
-      20% { transform: translateX(-50%) translateY(28px) scale(1.06) rotate(-4deg); }
-      55% { transform: translateX(-50%) translateY(-6px) scale(0.99) rotate(1deg); }
-      100% { transform: translateX(-50%) translateY(0px) scale(1) rotate(0deg); }
-    }
-    .gun-recoil {
-      animation: gunRecoilKick 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    }
-
-    @keyframes floatDamageUp {
-      0% { opacity: 1; transform: translate(-50%, 0px) scale(0.8); }
-      30% { opacity: 1; transform: translate(-50%, -18px) scale(1.25); }
-      100% { opacity: 0; transform: translate(-50%, -58px) scale(0.95); }
-    }
-    .animate-dmg-popup {
-      animation: floatDamageUp 0.75s ease-out forwards;
-    }
-
-    .scope-vignette {
-      background: radial-gradient(circle at center, transparent 34%, rgba(2, 6, 23, 0.92) 72%, #020617 100%);
+    .option-card input:checked + div .option-badge {
+      background-color: #4f46e5;
+      color: #ffffff;
+      border-color: #4f46e5;
     }
   </style>
 </head>
-<body class="cyber-grid flex flex-col">
+<body class="min-h-screen text-slate-800 pb-12">
 
-  <!-- Toast Notification -->
-  <div id="toastBox" class="hidden fixed top-4 left-1/2 -translate-x-1/2 z-[120] bg-slate-900/95 border border-cyan-400/80 text-cyan-200 px-4 py-2 rounded-full text-xs font-semibold shadow-[0_0_20px_rgba(34,211,238,0.35)] whitespace-nowrap max-w-[92vw] truncate">
-  </div>
-
-  <!-- Incoming Connect Request Modal -->
-  <div id="requestModal" class="hidden fixed inset-0 z-[100] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="w-full max-w-sm rounded-2xl bg-slate-900 border-2 border-cyan-400 p-5 shadow-[0_0_35px_rgba(34,211,238,0.35)] space-y-4">
-      <div class="flex items-center gap-3">
-        <div class="w-11 h-11 rounded-xl bg-cyan-500/20 border border-cyan-400 flex items-center justify-center text-2xl animate-pulse">
-          📡
+  <!-- Top Sticky Header -->
+  <header class="sticky top-0 z-40 bg-slate-900/95 backdrop-blur text-white shadow-lg border-b border-slate-700">
+    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-indigo-500 flex items-center justify-center shrink-0 shadow">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
         </div>
-        <div>
-          <p class="font-tactical text-[10px] text-cyan-400 tracking-widest">INCOMING SIGNAL</p>
-          <h3 class="text-base font-bold text-white">Connect Request!</h3>
+        <div class="truncate">
+          <h1 class="text-sm sm:text-base font-bold leading-tight truncate">Stage 2: Tense Diagnostic Quiz</h1>
+          <p class="text-[11px] sm:text-xs text-slate-300 truncate">All 12 Tenses • Class 9 English Grammar</p>
         </div>
       </div>
-
-      <p id="requestModalText" class="text-sm text-slate-200 bg-slate-950/70 border border-slate-800 rounded-xl p-3 leading-relaxed">
-        Player (FACE-XXXX) आपसे कनेक्ट करना चाहता है — Accept या Reject करें?
-      </p>
-
-      <div class="flex gap-3">
-        <button type="button" onclick="respondToRequest(false)"
-          class="flex-1 py-3 rounded-xl bg-rose-600/20 hover:bg-rose-600/40 border border-rose-500 text-rose-300 font-bold text-sm transition active:scale-95">
-          Reject ✕
-        </button>
-        <button type="button" onclick="respondToRequest(true)"
-          class="flex-1 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm shadow-[0_0_18px_rgba(16,185,129,0.45)] transition active:scale-95">
-          Accept ✓
-        </button>
+      <div id="header-badge" class="shrink-0 bg-indigo-600/30 border border-indigo-400/40 text-indigo-100 text-xs font-semibold px-2.5 py-1 rounded-full">
+        20 Questions
       </div>
     </div>
-  </div>
 
-  <!-- SCREEN 1: SETUP & 10-STEP FACE SCAN -->
-  <section id="screenSetup" class="flex-1 flex flex-col justify-center p-4 max-w-md w-full mx-auto space-y-4">
-    <div class="text-center space-y-1.5">
-      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/40 text-cyan-300 font-tactical text-[10px] tracking-widest">
-        <span id="aiDot" class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span>
-        <span id="aiStatusText">AI MODELS LOADING...</span>
-      </div>
-      <h1 class="font-tactical text-2xl sm:text-3xl font-black tracking-wide text-white">
-        FACE <span class="text-cyan-400">SHOOTER</span>
-      </h1>
-      <p class="text-xs text-slate-400">10-Step Guided Face ID • Live Self-Test • 3D AR Combat</p>
+    <!-- Progress Bar -->
+    <div id="progress-wrapper" class="bg-slate-800 h-1.5 w-full">
+      <div id="progress-bar" class="bg-gradient-to-r from-indigo-400 to-cyan-400 h-1.5 transition-all duration-300" style="width: 5%;"></div>
     </div>
+  </header>
 
-    <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 space-y-4 shadow-xl">
-      <div class="space-y-3">
-        <div>
-          <label class="block text-[11px] font-semibold text-cyan-300 uppercase tracking-wider mb-1">
-            Player Name (नाम अनिवार्य)
-          </label>
-          <input id="inputPlayerName" type="text" maxlength="16" placeholder="Apna unique naam likhein"
-            class="w-full bg-slate-950 border border-slate-700 focus:border-cyan-400 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-500 focus:outline-none transition" />
-        </div>
+  <!-- Main Container -->
+  <main class="max-w-3xl mx-auto px-3 sm:px-5 pt-6">
 
-        <div>
-          <label class="block text-[11px] font-semibold text-cyan-300 uppercase tracking-wider mb-1">
-            Room Code (रूम कोड)
-          </label>
-          <input id="inputRoomCode" type="text" maxlength="10" value="AR160"
-            class="w-full bg-slate-950 border border-slate-700 focus:border-cyan-400 rounded-xl px-4 py-3 text-sm font-tactical uppercase tracking-widest text-emerald-400 focus:outline-none transition" />
-        </div>
+    <!-- ================= QUIZ SECTION ================= -->
+    <section id="quiz-section" class="space-y-5">
 
-        <!-- Configurable Match Threshold Slider -->
-        <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3 space-y-1.5">
-          <div class="flex items-center justify-between text-[11px]">
-            <span class="font-semibold text-cyan-300">Face Match Threshold (Recommended: 55%)</span>
-            <span id="thresholdLabel" class="font-tactical font-bold text-emerald-400">55% (dist ≤ 0.58)</span>
-          </div>
-          <input id="thresholdSlider" type="range" min="35" max="80" value="55" step="1"
-            oninput="updateThresholdFromSlider(this.value)"
-            class="w-full accent-cyan-400 cursor-pointer" />
-          <p class="text-[10px] text-slate-400">
-            कम % = आसानी से पहचानेगा | ज़्यादा % = ज़्यादा strict। Mobile के लिए <span class="text-emerald-400 font-semibold">55%</span> बेस्ट है।
-          </p>
-        </div>
-      </div>
-
-      <!-- 10-Step Guided Scan Camera Box -->
-      <div id="faceScanBox" class="hidden space-y-3 pt-1">
-        <div class="flex items-center justify-between bg-slate-950/90 border border-cyan-500/40 rounded-xl px-3 py-2">
+      <!-- Intro Card -->
+      <div class="bg-white rounded-2xl shadow-md border border-slate-200 p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <p id="poseStepCounter" class="font-tactical text-[10px] text-cyan-400">STEP 1 / 10</p>
-            <p id="posePromptTitle" class="text-xs font-bold text-white">Center (सीधा देखें)</p>
+            <h2 class="text-base sm:text-lg font-extrabold text-slate-900">सभी 12 Tenses का Diagnostic Test</h2>
+            <p class="text-xs sm:text-sm text-slate-600 mt-0.5">
+              हर सवाल का सही विकल्प चुनें। Submit करने पर तुम्हारा Score, गलतियाँ और एक <strong>AI Tutor Prompt</strong> मिलेगा जिसे तुम कॉपी करके मुझे भेज सकते हो।
+            </p>
           </div>
-          <button type="button" onclick="flipSetupCamera()"
-            class="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-cyan-400/60 text-cyan-200 text-[10px] font-bold active:scale-95">
-            🔄 Flip
+          <span id="question-counter" class="text-xs font-bold bg-indigo-100 text-indigo-800 px-3 py-1 rounded-full shrink-0">
+            Answered: 0 / 20
+          </span>
+        </div>
+      </div>
+
+      <!-- Inline Alert Box (No alert()/confirm()) -->
+      <div id="warning-box" class="hidden bg-amber-50 border border-amber-300 text-amber-900 rounded-xl p-4 text-sm shadow-sm">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <p class="font-bold">⚠️ कुछ सवाल अभी खाली हैं!</p>
+            <p id="warning-text" class="text-xs sm:text-sm mt-0.5"></p>
+          </div>
+          <button onclick="submitQuiz(true)" class="shrink-0 px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition">
+            फिर भी Submit करें
           </button>
         </div>
-
-        <div class="relative w-full aspect-square max-h-[275px] mx-auto rounded-2xl overflow-hidden bg-slate-950 border-2 border-cyan-500/70">
-          <video id="scanVideo" autoplay playsinline muted class="w-full h-full object-cover scale-x-[-1]"></video>
-          <canvas id="scanCanvas" class="absolute inset-0 w-full h-full pointer-events-none z-10"></canvas>
-
-          <div id="scanLiveStatusBadge" class="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 bg-slate-950/90 border border-amber-400 text-amber-300 px-3 py-1 rounded-full text-[11px] font-bold whitespace-nowrap max-w-[92%] truncate">
-            चेहरा खोजा जा रहा है...
-          </div>
-        </div>
-
-        <div class="space-y-1">
-          <div class="flex justify-between text-[11px] font-tactical">
-            <span class="text-slate-400">CAPTURED <span id="sampleCountText">0</span>/10</span>
-            <span id="scanPercentText" class="text-emerald-400">0%</span>
-          </div>
-          <div class="w-full h-2.5 bg-slate-950 rounded-full overflow-hidden border border-slate-800">
-            <div id="scanProgressBar" class="h-full w-0 bg-gradient-to-r from-cyan-400 to-emerald-400 transition-all duration-200"></div>
-          </div>
-        </div>
-
-        <button id="btnCapturePose" type="button" onclick="captureCurrentPose()"
-          class="w-full py-3.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 font-tactical font-black text-xs sm:text-sm tracking-wider shadow-[0_0_24px_rgba(245,158,11,0.4)] active:scale-95 transition">
-          📸 CAPTURE POSE (STEP 1/10)
-        </button>
       </div>
 
-      <canvas id="captureCanvas" width="96" height="96" class="hidden"></canvas>
+      <!-- Questions List -->
+      <div id="questions-container" class="space-y-4"></div>
 
-      <div class="space-y-2.5">
-        <button id="btnStartScan" type="button" onclick="startGuidedScanSession()" disabled
-          class="w-full py-3.5 rounded-xl bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-slate-950 font-tactical font-extrabold text-xs sm:text-sm tracking-wider shadow-[0_0_24px_rgba(6,182,212,0.35)] active:scale-95 transition opacity-50">
-          LOADING AI MODELS...
-        </button>
-
-        <button id="btnOpenTestSetup" type="button" onclick="openSelfTestMode()" disabled
-          class="w-full py-3 rounded-xl bg-slate-950 hover:bg-slate-800 border border-cyan-500/60 text-cyan-300 font-tactical font-bold text-xs tracking-wider active:scale-95 transition opacity-50">
-          🧪 SELF-TEST / LIVE FACE LOOKUP
+      <!-- Bottom Submit Action -->
+      <div class="bg-white rounded-2xl shadow-md border border-slate-200 p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-3">
+        <p class="text-xs sm:text-sm text-slate-600 text-center sm:text-left">
+          सभी 20 सवाल check करके <strong>Submit Quiz</strong> दबाएँ।
+        </p>
+        <button onclick="submitQuiz(false)" class="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-[0.99] text-white font-bold text-sm sm:text-base shadow-lg transition">
+          Submit Quiz & Generate Report
         </button>
       </div>
+    </section>
 
-      <p id="setupStatusMsg" class="text-center text-[11px] text-slate-400">
-        10 poses: Center, Left 1-2, Right 1-2, Up 1-2, Down 1-2, Final Lock
-      </p>
-    </div>
-  </section>
+    <!-- ================= RESULTS SECTION ================= -->
+    <section id="results-section" class="hidden space-y-6">
 
-  <!-- SCREEN 2: LOBBY -->
-  <section id="screenLobby" class="hidden flex-1 flex flex-col p-4 max-w-md w-full mx-auto space-y-4">
-    <div class="flex items-center justify-between">
+      <!-- Overall Score Card -->
+      <div id="score-card" class="bg-white rounded-2xl shadow-xl border-2 border-indigo-200 overflow-hidden">
+        <div class="bg-gradient-to-r from-indigo-700 to-blue-600 text-white px-6 py-6 text-center sm:text-left sm:flex items-center justify-between gap-4">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider bg-white/20 px-2.5 py-1 rounded-full">Diagnostic Result</span>
+            <h2 id="score-display" class="text-3xl sm:text-4xl font-extrabold mt-2">0 / 20</h2>
+            <p id="accuracy-display" class="text-indigo-100 text-sm sm:text-base font-medium mt-1">Accuracy: 0%</p>
+          </div>
+          <div class="mt-4 sm:mt-0 flex flex-col items-center sm:items-end gap-2">
+            <span id="grade-badge" class="px-4 py-1.5 rounded-full text-sm font-bold bg-white text-indigo-800 shadow">
+              Evaluating...
+            </span>
+            <button onclick="retakeQuiz()" class="px-4 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/30 text-white text-xs sm:text-sm font-semibold transition">
+              ↻ Retake Quiz
+            </button>
+          </div>
+        </div>
+        <div class="p-4 sm:p-5 bg-slate-50">
+          <p id="weak-areas-summary" class="text-xs sm:text-sm text-slate-700 font-medium"></p>
+        </div>
+      </div>
+
+      <!-- Highlighted AI Tutor Prompt Box -->
+      <div class="bg-gradient-to-br from-amber-50 to-orange-50 rounded-2xl shadow-lg border-2 border-amber-400 p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+          <div>
+            <span class="inline-block text-[11px] font-bold uppercase tracking-wider bg-amber-200 text-amber-900 px-2.5 py-0.5 rounded-full mb-1">
+              Action Required
+            </span>
+            <h3 class="text-lg sm:text-xl font-extrabold text-slate-900">Copy This Prompt & Send to AI Tutor</h3>
+            <p class="text-xs sm:text-sm text-slate-700 mt-0.5">
+              इस बॉक्स का prompt कॉपी करके chat में paste कर दो — मैं तुम्हारी सिर्फ़ कमजोर जगहें (weak tenses) आसान हिंदी में समझा दूँगा!
+            </p>
+          </div>
+          <button id="copy-btn" onclick="copyPrompt()" class="w-full sm:w-auto flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-sm shadow-md transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+            </svg>
+            <span id="copy-btn-text">Copy Prompt</span>
+          </button>
+        </div>
+        <textarea id="ai-prompt-box" readonly rows="10" class="w-full rounded-xl border border-amber-300 bg-white p-3.5 text-xs sm:text-sm font-mono text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-400 resize-y"></textarea>
+      </div>
+
+      <!-- Detailed Breakdown -->
       <div>
-        <p class="font-tactical text-[10px] text-cyan-400 tracking-widest">ROOM LOBBY</p>
-        <h2 id="lobbyRoomTitle" class="font-tactical text-xl font-bold text-white">AR160</h2>
+        <h3 class="text-lg sm:text-xl font-extrabold text-slate-900 mb-3">📋 Question-by-Question Breakdown (पूरा विश्लेषण)</h3>
+        <div id="breakdown-container" class="space-y-3"></div>
       </div>
-      <div class="flex items-center gap-2">
-        <button type="button" onclick="openSelfTestMode()"
-          class="px-3 py-1.5 rounded-lg bg-cyan-500/15 border border-cyan-400/60 text-cyan-200 text-xs font-bold active:scale-95">
-          🧪 Test
-        </button>
-        <button type="button" onclick="leaveLobbyToSetup()"
-          class="px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-300 text-xs font-semibold active:scale-95">
-          ← Exit
+
+      <!-- Bottom Retake Button -->
+      <div class="text-center pt-2">
+        <button onclick="retakeQuiz()" class="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm sm:text-base shadow-lg transition">
+          ↻ Retake Quiz (दोबारा टेस्ट दें)
         </button>
       </div>
-    </div>
+    </section>
 
-    <div class="bg-slate-900/90 border border-cyan-500/50 rounded-2xl p-3.5 flex items-center gap-3.5 shadow-[0_0_20px_rgba(6,182,212,0.12)]">
-      <img id="myFaceThumb" src="https://placehold.co/96x96/0f172a/22d3ee?text=FACE" alt="My Face ID"
-        class="w-14 h-14 rounded-xl object-cover border-2 border-cyan-400 shrink-0" />
-      <div class="flex-1 min-w-0">
-        <div class="flex items-center gap-2">
-          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-          <p id="myLobbyName" class="text-sm font-bold text-white truncate">Player</p>
-        </div>
-        <p id="myLobbyFaceId" class="font-tactical text-xs text-cyan-400 mt-0.5">FACE-0000</p>
-        <p class="text-[10px] text-emerald-400 font-semibold">✓ 10-Angle 128-D Face ID Active</p>
-      </div>
-    </div>
-
-    <div class="flex-1 bg-slate-900/80 border border-slate-800 rounded-2xl p-4 flex flex-col space-y-3">
-      <div class="flex items-center justify-between border-b border-slate-800 pb-2">
-        <span class="font-tactical text-[11px] text-slate-300 tracking-wider">ACTIVE ONLINE PLAYERS</span>
-        <span id="onlineCountBadge" class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-bold">0 Online</span>
-      </div>
-
-      <div id="lobbyPlayersList" class="space-y-2.5 overflow-y-auto flex-1">
-        <div class="text-center py-8 text-slate-500 text-xs space-y-2">
-          <div class="text-3xl animate-pulse">📡</div>
-          <p>Online players ka intezaar hai...</p>
-          <p class="text-[11px] text-slate-600">Same Room Code (<span id="waitingRoomCode" class="text-cyan-400 font-tactical">AR160</span>) se join karein</p>
-        </div>
-      </div>
-    </div>
-
-    <div id="waitingRequestBanner" class="hidden bg-amber-500/15 border border-amber-400/60 text-amber-200 rounded-xl p-3 text-xs text-center font-semibold">
-      ⏳ Connect request bhej di gayi hai... opponent ke Accept karne ka intezaar!
-    </div>
-  </section>
-
-  <!-- SCREEN 3: SELF-TEST / LIVE FACE LOOKUP MODE -->
-  <section id="screenTest" class="hidden fixed inset-0 z-50 bg-slate-950 flex flex-col overflow-hidden">
-    <!-- Camera & Floating Labels Layer -->
-    <div class="relative flex-1 overflow-hidden">
-      <video id="testVideo" autoplay playsinline muted class="absolute inset-0 w-full h-full object-cover scale-x-[-1]"></video>
-      <canvas id="testCanvas" class="absolute inset-0 w-full h-full pointer-events-none z-10"></canvas>
-
-      <!-- Dynamic Face ID Labels container -->
-      <div id="testLabelsLayer" class="absolute inset-0 pointer-events-none z-20 overflow-hidden"></div>
-
-      <!-- Test Mode Top Bar -->
-      <div class="relative z-30 p-3 pt-4 flex items-start justify-between gap-2 bg-gradient-to-b from-slate-950/90 via-slate-950/55 to-transparent">
-        <div class="bg-slate-950/85 border border-cyan-500/50 rounded-xl px-3 py-2 backdrop-blur-sm max-w-[68%]">
-          <p class="font-tactical text-[10px] text-cyan-400 tracking-widest">LIVE FIREBASE LOOKUP</p>
-          <p id="testDbCountText" class="text-xs font-bold text-white mt-0.5">Loading room players...</p>
-          <p id="testLatencyText" class="font-tactical text-[10px] text-emerald-400 mt-0.5">Latency: -- ms</p>
-        </div>
-
-        <div class="flex items-center gap-1.5">
-          <button type="button" onclick="refreshTestPlayers()"
-            class="px-2.5 py-2 rounded-xl bg-emerald-500/20 border border-emerald-400/70 text-emerald-200 text-[10px] font-bold backdrop-blur-sm active:scale-95">
-            ↻ Sync
-          </button>
-          <button type="button" onclick="flipTestCamera()"
-            class="px-2.5 py-2 rounded-xl bg-cyan-500/20 border border-cyan-400/70 text-cyan-200 text-[10px] font-bold backdrop-blur-sm active:scale-95">
-            🔄 Flip
-          </button>
-          <button type="button" onclick="exitSelfTestMode()"
-            class="px-2.5 py-2 rounded-xl bg-slate-950/85 border border-slate-700 text-slate-200 text-[10px] font-bold backdrop-blur-sm active:scale-95">
-            Exit
-          </button>
-        </div>
-      </div>
-
-      <!-- Test Mode Gun + Muzzle Flash -->
-      <div id="testGunContainer" class="pointer-events-none fixed bottom-28 left-1/2 z-20 w-44 sm:w-52 gun-idle" style="transform: translateX(-50%);">
-        <div id="testMuzzleFlashEl" class="hidden absolute -top-8 left-1/2 -translate-x-1/2 w-20 h-20 rounded-full bg-amber-300/90 blur-md">
-          <div class="w-full h-full rounded-full bg-white/80 scale-50"></div>
-        </div>
-        <svg viewBox="0 0 220 180" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full h-auto drop-shadow-[0_12px_25px_rgba(0,0,0,0.9)]">
-          <rect x="96" y="18" width="28" height="26" rx="4" fill="#0f172a" stroke="#22d3ee" stroke-width="2"/>
-          <rect x="103" y="22" width="14" height="6" rx="2" fill="#38bdf8" opacity="0.85"/>
-          <path d="M84 44 H136 L146 92 H74 L84 44Z" fill="#1e293b" stroke="#475569" stroke-width="2"/>
-          <rect x="92" y="54" width="36" height="4" rx="2" fill="#22d3ee"/>
-          <rect x="86" y="68" width="48" height="3" rx="1.5" fill="#10b981" opacity="0.8"/>
-          <rect x="82" y="38" width="10" height="8" rx="1.5" fill="#334155"/>
-          <circle cx="87" cy="42" r="2" fill="#22d3ee"/>
-          <rect x="128" y="38" width="10" height="8" rx="1.5" fill="#334155"/>
-          <circle cx="133" cy="42" r="2" fill="#22d3ee"/>
-          <rect x="107" y="32" width="6" height="10" rx="1" fill="#f43f5e"/>
-          <path d="M72 92 H148 L156 142 H64 L72 92Z" fill="#0f172a" stroke="#334155" stroke-width="2"/>
-          <path d="M82 142 H138 L144 178 H76 L82 142Z" fill="#020617" stroke="#1e293b" stroke-width="2"/>
-        </svg>
-      </div>
-
-      <!-- Test Mode Damage Popups & Red Flash -->
-      <div id="testDamageFlashOverlay" class="hidden pointer-events-none fixed inset-0 bg-rose-600 z-40"></div>
-      <div id="testPopupsLayer" class="pointer-events-none fixed inset-0 z-30 overflow-hidden"></div>
-    </div>
-
-    <!-- Test Mode Bottom Controls -->
-    <div class="relative z-30 p-3.5 pb-5 bg-slate-950/95 border-t border-slate-800 space-y-2.5">
-      <div class="flex items-center justify-between text-[10px] font-tactical">
-        <span id="testTargetStatus" class="text-cyan-300 truncate max-w-[65%]">LOOK AT CAMERA TO IDENTIFY FACE</span>
-        <span id="testThresholdBadge" class="text-emerald-400">MIN 55%</span>
-      </div>
-
-      <div class="flex items-center gap-2.5">
-        <button type="button" onclick="resetTestTargetHp()"
-          class="px-4 h-12 rounded-xl bg-slate-900 border border-emerald-400/70 text-emerald-300 font-tactical font-bold text-[11px] tracking-wider active:scale-95 transition">
-          RESET HP (100)
-        </button>
-
-        <button type="button" onclick="fireSelfTestShot()"
-          class="flex-1 h-12 rounded-xl bg-gradient-to-r from-rose-500 to-orange-500 border-2 border-rose-300 text-white font-tactical font-black text-xs tracking-wider shadow-[0_0_20px_rgba(244,63,94,0.5)] active:scale-95 transition">
-          🔥 TEST FIRE / -20 HP
-        </button>
-      </div>
-    </div>
-  </section>
-
-  <!-- SCREEN 4: 3D AR COMBAT ARENA -->
-  <section id="screenArena" class="hidden fixed inset-0 z-50 bg-slate-950 overflow-hidden">
-    <div id="arenaViewportWrapper" class="absolute inset-0 w-full h-full transition-transform duration-200 origin-center">
-      <video id="arenaVideo" autoplay playsinline muted class="absolute inset-0 w-full h-full object-cover"></video>
-      <canvas id="arenaCanvas" class="absolute inset-0 w-full h-full pointer-events-none z-10"></canvas>
-
-      <!-- Self Floating 3D HUD -->
-      <div id="selfFloatingHud" class="hidden absolute z-20 pointer-events-none"
-        style="left: 50%; top: 35%; transform: translate(-50%, -100%);">
-        <div id="self3dCard" class="bg-cyan-950/90 border-2 border-cyan-400 rounded-xl px-3 py-1.5 min-w-[160px] backdrop-blur-sm shadow-[0_0_18px_rgba(34,211,238,0.45)] transition-transform duration-100">
-          <div class="flex items-center justify-between gap-2 text-[10px] mb-1">
-            <span class="font-tactical font-black text-cyan-300 truncate max-w-[95px]">आप (YOU)</span>
-            <span id="selfFloatMatch" class="font-tactical text-emerald-400 font-bold">100%</span>
-          </div>
-          <div class="w-full h-2 bg-slate-900 rounded-full overflow-hidden border border-cyan-800">
-            <div id="selfFloatHpBar" class="h-full w-full bg-gradient-to-r from-cyan-400 to-emerald-400 transition-all duration-200"></div>
-          </div>
-          <div class="flex items-center justify-between mt-0.5">
-            <span id="selfFloatDist" class="font-tactical text-[8px] text-cyan-300/80">dist: 0.00</span>
-            <span id="selfFloatHpText" class="font-tactical text-[9px] text-cyan-200 font-bold">100 HP</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Opponent Floating 3D HUD -->
-      <div id="targetTracker" class="hidden absolute z-20 pointer-events-none"
-        style="left: 50%; top: 45%; transform: translate(-50%, -100%);">
-        <div id="opp3dCard" class="mb-2 bg-slate-950/90 border-2 border-emerald-400 rounded-xl px-3 py-1.5 min-w-[180px] backdrop-blur-sm shadow-[0_0_22px_rgba(16,185,129,0.5)] transition-transform duration-100">
-          <div class="flex items-center justify-between gap-2 text-[10px] mb-1">
-            <span id="hudOppName" class="font-bold text-white truncate max-w-[95px]">Opponent</span>
-            <span id="hudMatchPct" class="font-tactical text-emerald-400 font-bold">85%</span>
-          </div>
-          <div class="w-full h-2.5 bg-slate-900 rounded-full overflow-hidden border border-slate-700">
-            <div id="hudOppHpBar" class="h-full w-full bg-gradient-to-r from-rose-500 via-amber-400 to-emerald-400 transition-all duration-200"></div>
-          </div>
-          <div class="flex items-center justify-between mt-1">
-            <span id="trackModeTag" class="font-tactical text-[8px] text-emerald-400 tracking-widest">LOCKED ✓</span>
-            <span id="hudOppHpText" class="font-tactical text-[9px] text-white font-bold">100 HP</span>
-          </div>
-        </div>
-
-        <div id="hitMarkerX" class="hidden relative mx-auto w-10 h-10">
-          <div class="absolute inset-x-0 top-1/2 -translate-y-1/2 h-1 bg-amber-300 shadow-[0_0_10px_#fcd34d]"></div>
-          <div class="absolute inset-y-0 left-1/2 -translate-x-1/2 w-1 bg-amber-300 shadow-[0_0_10px_#fcd34d]"></div>
-        </div>
-      </div>
-
-      <!-- Unknown Face Label -->
-      <div id="nonFaceLabel" class="hidden absolute z-20 pointer-events-none px-2.5 py-1 rounded-lg bg-slate-900/90 border border-slate-500 text-slate-300 font-tactical text-[10px] font-bold tracking-wider shadow-md"
-        style="left: 50%; top: 50%; transform: translate(-50%, -100%);">
-        Unknown / Non
-      </div>
-    </div>
-
-    <!-- Scope Overlay -->
-    <div id="scopeOverlay" class="hidden pointer-events-none fixed inset-0 z-20 scope-vignette flex items-center justify-center">
-      <div class="relative w-64 h-64 sm:w-72 sm:h-72 rounded-full border-2 border-cyan-400/80 shadow-[0_0_40px_rgba(34,211,238,0.25)]">
-        <div class="absolute inset-x-0 top-1/2 -translate-y-1/2 h-[1.5px] bg-cyan-400/70"></div>
-        <div class="absolute inset-y-0 left-1/2 -translate-x-1/2 w-[1.5px] bg-cyan-400/70"></div>
-        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-14 h-14 rounded-full border border-rose-500/80"></div>
-        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-rose-500 shadow-[0_0_10px_#f43f5e]"></div>
-      </div>
-    </div>
-
-    <div id="damageFlashOverlay" class="hidden pointer-events-none fixed inset-0 bg-rose-600 z-40"></div>
-    <div id="damagePopupsLayer" class="pointer-events-none fixed inset-0 z-30 overflow-hidden"></div>
-
-    <!-- Center Crosshair -->
-    <div class="pointer-events-none fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-20 flex items-center justify-center">
-      <div id="centerCrosshairRing" class="relative w-12 h-12 rounded-full border border-cyan-400/50 transition-colors duration-100">
-        <div class="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 w-0.5 h-3 bg-cyan-300"></div>
-        <div class="absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2 w-0.5 h-3 bg-cyan-300"></div>
-        <div class="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-1/2 w-3 h-0.5 bg-cyan-300"></div>
-        <div class="absolute right-0 top-1/2 -translate-y-1/2 translate-x-1/2 w-3 h-0.5 bg-cyan-300"></div>
-        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-1.5 h-1.5 rounded-full bg-rose-500 shadow-[0_0_8px_#f43f5e]"></div>
-      </div>
-    </div>
-
-    <!-- Arena Top HUD -->
-    <div class="relative z-30 p-3 pt-4 flex items-start justify-between gap-2 bg-gradient-to-b from-slate-950/90 via-slate-950/50 to-transparent">
-      <div class="flex-1 max-w-[46%] bg-slate-950/80 border border-cyan-500/50 rounded-xl p-2 backdrop-blur-sm">
-        <div class="flex items-center justify-between text-[10px] mb-1">
-          <span id="hudMyFaceId" class="font-tactical text-cyan-400 font-bold truncate">FACE-0000</span>
-          <span id="hudMyHpText" class="font-tactical font-bold text-emerald-400">100 HP</span>
-        </div>
-        <div class="w-full h-2 bg-slate-900 rounded-full overflow-hidden border border-slate-700">
-          <div id="hudMyHpBar" class="h-full w-full bg-gradient-to-r from-emerald-400 to-cyan-400 transition-all duration-200"></div>
-        </div>
-      </div>
-
-      <div class="flex items-center gap-1.5">
-        <button type="button" onclick="resetTrackedTarget()"
-          class="px-2.5 py-2 rounded-xl bg-amber-500/20 border border-amber-400/70 text-amber-200 text-[10px] font-bold backdrop-blur-sm active:scale-95">
-          🎯 Re-Scan
-        </button>
-        <button type="button" onclick="flipArenaCamera()"
-          class="px-2.5 py-2 rounded-xl bg-cyan-500/20 border border-cyan-400/70 text-cyan-200 text-[10px] font-bold backdrop-blur-sm active:scale-95">
-          🔄 Flip
-        </button>
-        <button type="button" onclick="exitArenaToLobby()"
-          class="px-2.5 py-2 rounded-xl bg-slate-950/80 border border-slate-700 text-slate-200 text-[10px] font-bold backdrop-blur-sm active:scale-95">
-          Exit
-        </button>
-      </div>
-    </div>
-
-    <div id="idleAimBadge" class="fixed top-24 left-1/2 -translate-x-1/2 z-20 pointer-events-none bg-slate-950/80 border border-amber-400/60 text-amber-200 px-3 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap backdrop-blur-sm">
-      🔍 चेहरा स्कैन हो रहा है... (55%+ मैच पर लॉक होगा)
-    </div>
-
-    <!-- Tactical SVG Gun -->
-    <div id="fpGunContainer" class="pointer-events-none fixed bottom-20 left-1/2 z-20 w-52 sm:w-60 gun-idle" style="transform: translateX(-50%);">
-      <div id="muzzleFlashEl" class="hidden absolute -top-8 left-1/2 -translate-x-1/2 w-24 h-24 rounded-full bg-amber-300/90 blur-md">
-        <div class="w-full h-full rounded-full bg-white/80 scale-50"></div>
-      </div>
-
-      <svg viewBox="0 0 220 180" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full h-auto drop-shadow-[0_12px_25px_rgba(0,0,0,0.9)]">
-        <rect x="96" y="18" width="28" height="26" rx="4" fill="#0f172a" stroke="#22d3ee" stroke-width="2"/>
-        <rect x="103" y="22" width="14" height="6" rx="2" fill="#38bdf8" opacity="0.85"/>
-        <path d="M84 44 H136 L146 92 H74 L84 44Z" fill="#1e293b" stroke="#475569" stroke-width="2"/>
-        <rect x="92" y="54" width="36" height="4" rx="2" fill="#22d3ee"/>
-        <rect x="86" y="68" width="48" height="3" rx="1.5" fill="#10b981" opacity="0.8"/>
-        <rect x="82" y="38" width="10" height="8" rx="1.5" fill="#334155"/>
-        <circle cx="87" cy="42" r="2" fill="#22d3ee"/>
-        <rect x="128" y="38" width="10" height="8" rx="1.5" fill="#334155"/>
-        <circle cx="133" cy="42" r="2" fill="#22d3ee"/>
-        <rect x="107" y="32" width="6" height="10" rx="1" fill="#f43f5e"/>
-        <path d="M72 92 H148 L156 142 H64 L72 92Z" fill="#0f172a" stroke="#334155" stroke-width="2"/>
-        <path d="M82 142 H138 L144 178 H76 L82 142Z" fill="#020617" stroke="#1e293b" stroke-width="2"/>
-      </svg>
-    </div>
-
-    <!-- Bottom Controls -->
-    <div class="fixed bottom-0 inset-x-0 z-30 p-4 pb-5 bg-gradient-to-t from-slate-950/95 via-slate-950/65 to-transparent flex flex-col items-center gap-2">
-      <div id="arenaModeBadge" class="text-[10px] font-tactical text-cyan-300 tracking-widest bg-slate-950/80 px-3 py-1 rounded-full border border-cyan-500/30">
-        AIM ON LOCKED TARGET • -20 HP / HIT
-      </div>
-
-      <div class="flex items-center justify-center gap-3 w-full max-w-sm">
-        <button id="btnScopeToggle" type="button" onclick="toggleScopeMode()"
-          class="px-4 h-16 rounded-2xl bg-slate-900/90 border-2 border-cyan-400/70 text-cyan-200 font-tactical font-bold text-xs tracking-wider shadow-lg active:scale-95 transition">
-          🔭 SCOPE
-        </button>
-
-        <button id="btnFire" type="button" onclick="handleFireShot()"
-          class="flex-1 h-16 rounded-full bg-gradient-to-b from-slate-700 to-slate-800 border-4 border-slate-500 text-slate-300 font-tactical font-black text-lg tracking-widest shadow-lg active:scale-90 transition flex items-center justify-center">
-          FIRE
-        </button>
-      </div>
-    </div>
-
-    <!-- Eliminated Overlay -->
-    <div id="eliminatedOverlay" class="hidden fixed inset-0 z-50 bg-rose-950/90 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center space-y-5">
-      <div class="text-6xl">💀</div>
-      <div class="space-y-1">
-        <h2 class="font-tactical text-3xl font-black text-rose-400 tracking-wider">ELIMINATED</h2>
-        <p class="font-tactical text-sm text-rose-200">HEALTH 0 • FIRE LOCKED</p>
-      </div>
-      <p class="text-xs text-rose-100/80 max-w-xs">Aap haar chuke hain! Opponent ne aapko eliminate kar diya.</p>
-      <button type="button" onclick="resetMatchHealth()"
-        class="px-7 py-3.5 rounded-xl bg-white text-slate-950 font-tactical font-bold text-xs tracking-wider shadow-xl active:scale-95 transition">
-        REMATCH / RESET HEALTH
-      </button>
-    </div>
-
-    <!-- Victory Overlay -->
-    <div id="victoryOverlay" class="hidden fixed inset-0 z-50 bg-emerald-950/90 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center space-y-5">
-      <div class="text-6xl">🏆</div>
-      <div class="space-y-1">
-        <h2 class="font-tactical text-3xl font-black text-emerald-400 tracking-wider">VICTORY!</h2>
-        <p class="font-tactical text-sm text-emerald-200">TARGET ELIMINATED</p>
-      </div>
-      <p class="text-xs text-emerald-100/80 max-w-xs">Shabaash! Aapne opponent ki health 0 kar di.</p>
-      <button type="button" onclick="resetMatchHealth()"
-        class="px-7 py-3.5 rounded-xl bg-emerald-400 text-slate-950 font-tactical font-bold text-xs tracking-wider shadow-[0_0_24px_rgba(52,211,153,0.5)] active:scale-95 transition">
-        REMATCH / RESET HEALTH
-      </button>
-    </div>
-  </section>
+  </main>
 
   <script>
-    // Firebase Configuration
-    const firebaseConfig = {
-      databaseURL: "https://ananya-dbd02-default-rtdb.firebaseio.com/"
-    };
-
-    let db = null;
-    try {
-      firebase.initializeApp(firebaseConfig);
-      db = firebase.database();
-    } catch (err) {
-      console.error("Firebase init failed:", err);
-    }
-
-    const MODEL_URL = "https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model/";
-    let modelsLoaded = false;
-
-    // Optimal Face Match Threshold (Default 55% similarity / ~0.58 Euclidean distance)
-    let matchThresholdPct = 55;
-    function distanceToMatchPct(dist) {
-      return Math.max(0, Math.min(100, Math.round((1 - dist / 1.28) * 100)));
-    }
-    function matchPctToMaxDistance(pct) {
-      return Number(((1 - pct / 100) * 1.28).toFixed(2));
-    }
-    function updateThresholdFromSlider(val) {
-      matchThresholdPct = Number(val);
-      const maxDist = matchPctToMaxDistance(matchThresholdPct);
-      const label = document.getElementById("thresholdLabel");
-      if (label) label.textContent = `${matchThresholdPct}% (dist ≤ ${maxDist})`;
-      const badge = document.getElementById("testThresholdBadge");
-      if (badge) badge.textContent = `MIN ${matchThresholdPct}%`;
-    }
-
-    async function loadFaceApiModels() {
-      const statusText = document.getElementById("aiStatusText");
-      const dot = document.getElementById("aiDot");
-      const btn = document.getElementById("btnStartScan");
-      const btnTest = document.getElementById("btnOpenTestSetup");
-      const msg = document.getElementById("setupStatusMsg");
-
-      try {
-        await Promise.all([
-          faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
-          faceapi.nets.faceLandmark68TinyNet.loadFromUri(MODEL_URL),
-          faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL)
-        ]);
-        modelsLoaded = true;
-        statusText.textContent = "AI FACE MODELS READY ✓";
-        dot.className = "w-2 h-2 rounded-full bg-emerald-400";
-        btn.disabled = false;
-        btn.classList.remove("opacity-50");
-        btn.textContent = "START 10-STEP FACE ID SCAN";
-        btnTest.disabled = false;
-        btnTest.classList.remove("opacity-50");
-        msg.textContent = "AI Ready • Scan करें या सीधा Self-Test Mode चलाएं";
-      } catch (err) {
-        console.error("Model load error:", err);
-        statusText.textContent = "AI MODEL LOAD FAILED";
-        dot.className = "w-2 h-2 rounded-full bg-rose-500";
-        msg.textContent = "Internet check karein aur page refresh karein.";
+    // =====================================================================
+    // 20 QUESTIONS COVERING ALL 12 TENSES (Verb Form + ID + Conversion)
+    // =====================================================================
+    const questions = [
+      {
+        id: 1,
+        tense: 'Present Simple',
+        kind: 'Verb Form',
+        q: 'The sun ______ in the east and sets in the west.',
+        options: ['rise', 'rises', 'is rising', 'has risen'],
+        answer: 1,
+        explanation: 'यह universal truth (सार्वभौमिक सत्य) है। Singular subject "The sun" के साथ Present Simple में V1 + s/es (rises) लगता है।'
+      },
+      {
+        id: 2,
+        tense: 'Present Simple',
+        kind: 'Verb Form',
+        q: 'She does not ______ (like) spicy food.',
+        options: ['likes', 'liked', 'like', 'liking'],
+        answer: 2,
+        explanation: 'do/does के बाद हमेशा verb की पहली form (V1) आती है, इसलिए "like" सही है।'
+      },
+      {
+        id: 3,
+        tense: 'Present Continuous',
+        kind: 'Verb Form',
+        q: 'Look! The children ______ in the park right now.',
+        options: ['play', 'played', 'are playing', 'have played'],
+        answer: 2,
+        explanation: '"Look!" और "right now" बताते हैं कि काम अभी चल रहा है। Plural subject "children" के साथ are + V1-ing (are playing) आएगा।'
+      },
+      {
+        id: 4,
+        tense: 'Present Perfect',
+        kind: 'Verb Form',
+        q: 'I ______ already ______ my homework.',
+        options: ['have, finished', 'has, finished', 'am, finishing', 'had, finish'],
+        answer: 0,
+        explanation: '"already" Present Perfect की पहचान है। "I" के साथ have + V3 (have finished) लगता है।'
+      },
+      {
+        id: 5,
+        tense: 'Present Perfect Continuous',
+        kind: 'Verb Form',
+        q: 'It ______ since 6 o\'clock this morning.',
+        options: ['is raining', 'was raining', 'has been raining', 'rained'],
+        answer: 2,
+        explanation: '"since 6 o\'clock" समय का बिंदु (point of time) दिखाता है और काम अभी तक जारी है, इसलिए has been + V1-ing सही है।'
+      },
+      {
+        id: 6,
+        tense: 'Present Perfect Continuous',
+        kind: 'Identify Tense',
+        q: '"They have been living in Patna for ten years." — यह कौन-सा tense है?',
+        options: ['Present Perfect', 'Present Continuous', 'Present Perfect Continuous', 'Past Perfect Continuous'],
+        answer: 2,
+        explanation: '"have been + V1-ing + for ten years" Present Perfect Continuous का structure है।'
+      },
+      {
+        id: 7,
+        tense: 'Past Simple',
+        kind: 'Verb Form',
+        q: 'Yesterday, my father ______ a new bicycle for me.',
+        options: ['buys', 'bought', 'has bought', 'was buying'],
+        answer: 1,
+        explanation: '"Yesterday" बीते हुए समय (Past Simple) की पहचान है, इसलिए V2 (bought) आएगा।'
+      },
+      {
+        id: 8,
+        tense: 'Past Simple',
+        kind: 'Verb Form',
+        q: 'Did you ______ the letter to your teacher?',
+        options: ['give', 'gave', 'given', 'giving'],
+        answer: 0,
+        explanation: 'Past Simple के प्रश्न/नकारात्मक वाक्य में "did" के बाद हमेशा V1 (give) आता है, V2 नहीं!'
+      },
+      {
+        id: 9,
+        tense: 'Past Continuous',
+        kind: 'Verb Form',
+        q: 'When I reached home, my mother ______ dinner.',
+        options: ['cooks', 'cooked', 'was cooking', 'has cooked'],
+        answer: 2,
+        explanation: 'Past में एक काम (reached) हुआ और उस समय दूसरा काम चल रहा था, इसलिए was/were + V1-ing (was cooking) आएगा।'
+      },
+      {
+        id: 10,
+        tense: 'Past Perfect',
+        kind: 'Verb Form',
+        q: 'The train ______ before we arrived at the station.',
+        options: ['left', 'has left', 'had left', 'was leaving'],
+        answer: 2,
+        explanation: 'Past में दो काम हों तो पहले पूरे हुए काम में Past Perfect (had + V3 = had left) और बाद वाले में V2 (arrived) आता है।'
+      },
+      {
+        id: 11,
+        tense: 'Past Perfect Continuous',
+        kind: 'Verb Form',
+        q: 'He ______ for two hours before the doctor finally arrived.',
+        options: ['waited', 'has been waiting', 'had been waiting', 'is waiting'],
+        answer: 2,
+        explanation: 'Past के एक समय (before the doctor arrived) से पहले काम लगातार चल रहा था, इसलिए had been + V1-ing (had been waiting) सही है।'
+      },
+      {
+        id: 12,
+        tense: 'Future Simple',
+        kind: 'Verb Form',
+        q: 'We ______ a science exhibition next Monday.',
+        options: ['organize', 'organized', 'will organize', 'have organized'],
+        answer: 2,
+        explanation: '"next Monday" आने वाले समय (Future Simple) को दिखाता है, इसलिए will + V1 (will organize) सही है।'
+      },
+      {
+        id: 13,
+        tense: 'Future Continuous',
+        kind: 'Verb Form',
+        q: 'At this time tomorrow, I ______ on a train to Delhi.',
+        options: ['travel', 'will travel', 'will be travelling', 'will have travelled'],
+        answer: 2,
+        explanation: '"At this time tomorrow" दिखाता है कि कल इसी समय काम चल रहा होगा — Future Continuous (will be + V1-ing)।'
+      },
+      {
+        id: 14,
+        tense: 'Future Perfect',
+        kind: 'Verb Form',
+        q: 'By next month, she ______ her syllabus.',
+        options: ['will complete', 'will be completing', 'will have completed', 'has completed'],
+        answer: 2,
+        explanation: '"By next month" बताता है कि भविष्य के उस समय तक काम पूरा हो चुका होगा — Future Perfect (will have + V3)।'
+      },
+      {
+        id: 15,
+        tense: 'Future Perfect Continuous',
+        kind: 'Identify Tense',
+        q: '"By 2027, he will have been teaching here for five years." — यह कौन-सा tense है?',
+        options: ['Future Perfect', 'Future Continuous', 'Future Perfect Continuous', 'Present Perfect Continuous'],
+        answer: 2,
+        explanation: '"will have been + V1-ing + for five years" Future Perfect Continuous tense की पहचान है।'
+      },
+      {
+        id: 16,
+        tense: 'Present Continuous',
+        kind: 'Sentence Conversion',
+        q: 'Convert into Present Continuous: "He writes a story."',
+        options: ['He wrote a story.', 'He is writing a story.', 'He has written a story.', 'He will be writing a story.'],
+        answer: 1,
+        explanation: 'Present Continuous का structure है is/am/are + V1-ing। "He" के साथ "is writing" आएगा।'
+      },
+      {
+        id: 17,
+        tense: 'Past Simple',
+        kind: 'Sentence Conversion',
+        q: 'Convert into Past Simple Negative: "She sings a song."',
+        options: ['She did not sang a song.', 'She does not sing a song.', 'She did not sing a song.', 'She was not singing a song.'],
+        answer: 2,
+        explanation: 'Past Simple Negative में did not + V1 (sing) का प्रयोग होता है, "sang" (V2) नहीं।'
+      },
+      {
+        id: 18,
+        tense: 'Present Perfect',
+        kind: 'Sentence Conversion',
+        q: 'Convert into Present Perfect: "They play football."',
+        options: ['They are playing football.', 'They have played football.', 'They had played football.', 'They will have played football.'],
+        answer: 1,
+        explanation: 'Present Perfect में "They" के साथ have + V3 (have played) आता है।'
+      },
+      {
+        id: 19,
+        tense: 'Past Continuous',
+        kind: 'Sentence Conversion',
+        q: 'Convert into Past Continuous: "I read a book."',
+        options: ['I am reading a book.', 'I had read a book.', 'I was reading a book.', 'I will be reading a book.'],
+        answer: 2,
+        explanation: 'Past Continuous में "I" के साथ was + V1-ing (was reading) लगता है।'
+      },
+      {
+        id: 20,
+        tense: 'Future Perfect',
+        kind: 'Sentence Conversion',
+        q: 'Convert into Future Perfect: "Ram finishes the work."',
+        options: ['Ram will finish the work.', 'Ram will be finishing the work.', 'Ram will have finished the work.', 'Ram has finished the work.'],
+        answer: 2,
+        explanation: 'Future Perfect का structure है will have + V3 (will have finished)।'
       }
-    }
-
-    window.addEventListener("DOMContentLoaded", () => {
-      updateThresholdFromSlider(55);
-      loadFaceApiModels();
-    });
-
-    const POSE_STEPS = [
-      "Center (सीधा देखें)",
-      "Left 1 (हल्का बाएं मुड़ें ←)",
-      "Left 2 (और बाएं मुड़ें ←)",
-      "Right 1 (हल्का दाएं मुड़ें →)",
-      "Right 2 (और दाएं मुड़ें →)",
-      "Up 1 (हल्का ऊपर देखें ↑)",
-      "Up 2 (और ऊपर देखें ↑)",
-      "Down 1 (हल्का नीचे देखें ↓)",
-      "Down 2 (और नीचे देखें ↓)",
-      "Final Lock (सीधा देखकर लॉक करें)"
     ];
 
-    let myName = "";
-    let myRoom = "AR160";
-    let myFaceId = "";
-    let myThumbData = "";
-    let myDescriptor = null;
-    let myHealth = 100;
-    let lastKnownHit = 0;
+    const optionLetters = ['A', 'B', 'C', 'D'];
 
-    let currentPoseStep = 0;
-    let capturedDescriptors = [];
-    let latestScanDetection = null;
+    // =====================================================================
+    // RENDER QUIZ QUESTIONS
+    // =====================================================================
+    function renderQuiz() {
+      const container = document.getElementById('questions-container');
+      container.innerHTML = questions.map((item, idx) => `
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <span class="text-xs font-extrabold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-lg">
+              Question ${idx + 1} of ${questions.length}
+            </span>
+            <span class="text-[11px] font-semibold text-slate-500 bg-slate-100 px-2.5 py-0.5 rounded-full">
+              ${item.kind}
+            </span>
+          </div>
+          <p class="text-sm sm:text-base font-bold text-slate-900 mb-3.5 leading-snug">
+            ${item.q}
+          </p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            ${item.options.map((opt, optIdx) => `
+              <label class="option-card cursor-pointer block">
+                <input type="radio" name="q-${item.id}" value="${optIdx}" class="sr-only" onchange="updateProgress()" />
+                <div class="flex items-center gap-3 p-3 rounded-xl border-2 border-slate-200 bg-slate-50/60 hover:border-indigo-300 transition min-h-[48px]">
+                  <span class="option-badge w-6 h-6 rounded-full border border-slate-300 bg-white text-slate-600 text-xs font-bold flex items-center justify-center shrink-0">
+                    ${optionLetters[optIdx]}
+                  </span>
+                  <span class="text-sm font-medium leading-tight">${opt}</span>
+                </div>
+              </label>
+            `).join('')}
+          </div>
+        </div>
+      `).join('');
+      updateProgress();
+    }
 
-    let currentRoomPlayers = {};
-    let opponentId = null;
-    let opponentName = "Opponent";
-    let opponentHealth = 100;
-    let opponentDescriptor = null;
-
-    let isTargetLocked = false;
-    let isAimAlignedOnTarget = false;
-    let isScopeActive = false;
-    let motionTrackState = { active: false, x: 0, y: 0, topY: 0, w: 120, h: 130, rotY: 0, rotX: 0, expiresAt: 0 };
-    let lastLockedScreenPos = { x: 0, y: 0 };
-
-    let incomingReq = null;
-    let setupFacing = "user";
-    let testFacing = "user";
-    let arenaFacing = "environment";
-    let scanStream = null;
-    let testStream = null;
-    let arenaStream = null;
-    let scanOverlayActive = false;
-    let testLoopActive = false;
-    let arenaLoopActive = false;
-    let heartbeatTimer = null;
-    let lobbyRefreshTimer = null;
-
-    // Self-Test state
-    let testPlayersRef = null;
-    let testRoomPlayersMap = {};
-    let testActiveTargetId = null;
-    let testLastHitPos = { x: 0, y: 0 };
-    let testReturnScreen = "screenSetup";
-
-    // Firebase refs
-    let playersRef = null;
-    let requestRef = null;
-    let myPlayerRef = null;
-    let oppPlayerRef = null;
-
-    // Web Audio Tactical Sounds
-    let audioCtx = null;
-    function playTacticalSound(type) {
-      try {
-        if (!audioCtx) {
-          const AC = window.AudioContext || window.webkitAudioContext;
-          if (AC) audioCtx = new AC();
+    // Update top progress bar & counter
+    function updateProgress() {
+      let answered = 0;
+      questions.forEach(q => {
+        if (document.querySelector(`input[name="q-${q.id}"]:checked`)) {
+          answered++;
         }
-        if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
-        if (!audioCtx) return;
-
-        const now = audioCtx.currentTime;
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-
-        if (type === "scan") {
-          osc.type = "sine";
-          osc.frequency.setValueAtTime(740, now);
-          osc.frequency.exponentialRampToValueAtTime(1080, now + 0.09);
-          gain.gain.setValueAtTime(0.11, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
-          osc.start(now); osc.stop(now + 0.1);
-        } else if (type === "lock") {
-          osc.type = "triangle";
-          osc.frequency.setValueAtTime(520, now);
-          osc.frequency.setValueAtTime(880, now + 0.08);
-          gain.gain.setValueAtTime(0.14, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
-          osc.start(now); osc.stop(now + 0.18);
-        } else if (type === "scope") {
-          osc.type = "sine";
-          osc.frequency.setValueAtTime(380, now);
-          osc.frequency.exponentialRampToValueAtTime(620, now + 0.08);
-          gain.gain.setValueAtTime(0.1, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
-          osc.start(now); osc.stop(now + 0.09);
-        } else if (type === "fire") {
-          osc.type = "sawtooth";
-          osc.frequency.setValueAtTime(680, now);
-          osc.frequency.exponentialRampToValueAtTime(90, now + 0.14);
-          gain.gain.setValueAtTime(0.18, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
-          osc.start(now); osc.stop(now + 0.16);
-        } else if (type === "hit") {
-          osc.type = "square";
-          osc.frequency.setValueAtTime(180, now);
-          osc.frequency.exponentialRampToValueAtTime(55, now + 0.22);
-          gain.gain.setValueAtTime(0.24, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
-          osc.start(now); osc.stop(now + 0.22);
-        }
-      } catch (e) {}
-    }
-
-    function showToast(msg) {
-      const box = document.getElementById("toastBox");
-      box.textContent = msg;
-      box.classList.remove("hidden");
-      clearTimeout(box._t);
-      box._t = setTimeout(() => box.classList.add("hidden"), 2800);
-    }
-
-    function stopStream(stream) {
-      if (stream) stream.getTracks().forEach(t => t.stop());
-    }
-
-    function showScreen(screenId) {
-      ["screenSetup", "screenLobby", "screenTest", "screenArena"].forEach(id => {
-        document.getElementById(id).classList.add("hidden");
       });
-      document.getElementById(screenId).classList.remove("hidden");
-    }
-
-    function startHeartbeat() {
-      stopHeartbeat();
-      if (!db || !myRoom || !myFaceId) return;
-      heartbeatTimer = setInterval(() => {
-        if (db && myRoom && myFaceId) {
-          db.ref(`arShooter/rooms/${myRoom}/players/${myFaceId}/updatedAt`).set(Date.now()).catch(() => {});
-        }
-      }, 6000);
-    }
-
-    function stopHeartbeat() {
-      clearInterval(heartbeatTimer);
-      heartbeatTimer = null;
-    }
-
-    function estimateHeadTilt3D(detection, isMirrored) {
-      if (!detection || !detection.landmarks || !detection.landmarks.positions) {
-        return { rotY: 0, rotX: 0 };
-      }
-      const pts = detection.landmarks.positions;
-      const leftEye = pts[36];
-      const rightEye = pts[45];
-      const nose = pts[30];
-      const chin = pts[8];
-      const eyeMidX = (leftEye.x + rightEye.x) / 2;
-      const eyeMidY = (leftEye.y + rightEye.y) / 2;
-      const faceWidth = Math.max(20, Math.abs(rightEye.x - leftEye.x));
-      const faceHeight = Math.max(25, Math.abs(chin.y - eyeMidY));
-
-      let yawNorm = (nose.x - eyeMidX) / faceWidth;
-      if (isMirrored) yawNorm = -yawNorm;
-      const pitchNorm = ((nose.y - eyeMidY) / faceHeight) - 0.55;
-
-      return {
-        rotY: Math.max(-28, Math.min(28, yawNorm * 95)),
-        rotX: Math.max(-22, Math.min(22, -pitchNorm * 75))
-      };
-    }
-
-    // Accurate biometric mesh & bounding box mapper
-    // Note: Uses video.clientWidth/Height so it stays accurate even when parent wrapper is CSS-scaled (Scope Zoom)
-    function drawBiometricFaceOverlay(ctx, canvas, video, detection, isMirrored, accentColor = "#22d3ee", clearFirst = true) {
-      const vw = video.clientWidth || canvas.clientWidth;
-      const vh = video.clientHeight || canvas.clientHeight;
-      if (canvas.width !== vw || canvas.height !== vh) {
-        canvas.width = vw;
-        canvas.height = vh;
-      }
-      if (clearFirst) ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-      if (!detection || !video.videoWidth || !video.videoHeight) return null;
-
-      const videoRatio = video.videoWidth / video.videoHeight;
-      const elemRatio = vw / vh;
-      let renderW, renderH, offsetX, offsetY;
-
-      if (videoRatio > elemRatio) {
-        renderH = vh;
-        renderW = vh * videoRatio;
-        offsetX = (vw - renderW) / 2;
-        offsetY = 0;
-      } else {
-        renderW = vw;
-        renderH = vw / videoRatio;
-        offsetX = 0;
-        offsetY = (vh - renderH) / 2;
-      }
-
-      const scaleX = renderW / video.videoWidth;
-      const scaleY = renderH / video.videoHeight;
-
-      const mapX = (vx) => {
-        const px = vx * scaleX + offsetX;
-        return isMirrored ? vw - px : px;
-      };
-      const mapY = (vy) => vy * scaleY + offsetY;
-
-      const box = detection.detection.box;
-      let bx1 = mapX(box.x);
-      let bx2 = mapX(box.x + box.width);
-      if (bx1 > bx2) { const tmp = bx1; bx1 = bx2; bx2 = tmp; }
-      const by1 = mapY(box.y);
-      const by2 = mapY(box.y + box.height);
-      const bw = bx2 - bx1;
-      const bh = by2 - by1;
-
-      ctx.save();
-      const cornerLen = Math.max(14, Math.min(28, bw * 0.22));
-      ctx.strokeStyle = accentColor;
-      ctx.lineWidth = 3;
-      ctx.shadowColor = accentColor;
-      ctx.shadowBlur = 12;
-
-      ctx.beginPath();
-      ctx.moveTo(bx1, by1 + cornerLen); ctx.lineTo(bx1, by1); ctx.lineTo(bx1 + cornerLen, by1);
-      ctx.moveTo(bx2 - cornerLen, by1); ctx.lineTo(bx2, by1); ctx.lineTo(bx2, by1 + cornerLen);
-      ctx.moveTo(bx1, by2 - cornerLen); ctx.lineTo(bx1, by2); ctx.lineTo(bx1 + cornerLen, by2);
-      ctx.moveTo(bx2 - cornerLen, by2); ctx.lineTo(bx2, by2); ctx.lineTo(bx2, by2 - cornerLen);
-      ctx.stroke();
-
-      const t = (Math.sin(performance.now() / 360) + 1) / 2;
-      const laserY = by1 + 4 + t * Math.max(8, bh - 8);
-      const laserGrad = ctx.createLinearGradient(bx1, laserY, bx2, laserY);
-      laserGrad.addColorStop(0, "rgba(16,185,129,0.0)");
-      laserGrad.addColorStop(0.5, accentColor);
-      laserGrad.addColorStop(1, "rgba(16,185,129,0.0)");
-
-      ctx.strokeStyle = laserGrad;
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.moveTo(bx1 + 4, laserY);
-      ctx.lineTo(bx2 - 4, laserY);
-      ctx.stroke();
-
-      if (detection.landmarks && detection.landmarks.positions) {
-        const pts = detection.landmarks.positions.map(p => ({ x: mapX(p.x), y: mapY(p.y) }));
-        const drawPath = (indices, close = false) => {
-          ctx.beginPath();
-          indices.forEach((idx, i) => {
-            if (i === 0) ctx.moveTo(pts[idx].x, pts[idx].y);
-            else ctx.lineTo(pts[idx].x, pts[idx].y);
-          });
-          if (close) ctx.closePath();
-          ctx.stroke();
-        };
-
-        ctx.strokeStyle = "rgba(34, 211, 238, 0.55)";
-        ctx.lineWidth = 1.2;
-        ctx.shadowBlur = 6;
-
-        drawPath([0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16]);
-        drawPath([17,18,19,20,21]);
-        drawPath([22,23,24,25,26]);
-        drawPath([27,28,29,30]);
-        drawPath([31,32,33,34,35]);
-        drawPath([36,37,38,39,40,41], true);
-        drawPath([42,43,44,45,46,47], true);
-        drawPath([48,49,50,51,52,53,54,55,56,57,58,59], true);
-
-        ctx.fillStyle = "#34d399";
-        for (let i = 0; i < pts.length; i++) {
-          ctx.beginPath();
-          ctx.arc(pts[i].x, pts[i].y, 1.8, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
-      ctx.restore();
-
-      // Convert local canvas coords to actual screen viewport coords (handles CSS scale zoom accurately!)
-      const rect = video.getBoundingClientRect();
-      const sX = rect.width / vw;
-      const sY = rect.height / vh;
-      const cx = (bx1 + bx2) / 2;
-      const cy = (by1 + by2) / 2;
-
-      return {
-        cx, cy, topY: by1, bottomY: by2, width: bw, height: bh,
-        screenX: rect.left + cx * sX,
-        screenY: rect.top + cy * sY,
-        screenW: bw * sX,
-        screenH: bh * sY
-      };
-    }
-
-    async function fetchRoomPlayersOnce(roomCode) {
-      if (!db) return {};
-      try {
-        const snap = await db.ref(`arShooter/rooms/${roomCode}/players`).get();
-        return snap.val() || {};
-      } catch (e) {
-        return {};
+      const pct = Math.max(5, Math.round((answered / questions.length) * 100));
+      document.getElementById('progress-bar').style.width = `${pct}%`;
+      document.getElementById('question-counter').textContent = `Answered: ${answered} / ${questions.length}`;
+      if (answered === questions.length) {
+        document.getElementById('warning-box').classList.add('hidden');
       }
     }
 
-    // ==================== 10-STEP FACE SCAN ====================
-    async function startSetupCamera() {
-      stopStream(scanStream);
-      const scanVideo = document.getElementById("scanVideo");
-      scanStream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: setupFacing, width: { ideal: 480 }, height: { ideal: 480 } },
-        audio: false
-      });
-      scanVideo.srcObject = scanStream;
-      if (setupFacing === "user") scanVideo.classList.add("scale-x-[-1]");
-      else scanVideo.classList.remove("scale-x-[-1]");
-      await scanVideo.play().catch(() => {});
-    }
+    // =====================================================================
+    // SUBMIT QUIZ & GENERATE REPORT + AI TUTOR PROMPT
+    // =====================================================================
+    function submitQuiz(force) {
+      const userAnswers = {};
+      let unansweredCount = 0;
 
-    async function flipSetupCamera() {
-      setupFacing = setupFacing === "user" ? "environment" : "user";
-      try { await startSetupCamera(); } catch (e) { showToast("Camera flip failed"); }
-    }
-
-    function updatePoseStepUI() {
-      document.getElementById("poseStepCounter").textContent = `STEP ${currentPoseStep + 1} / 10`;
-      document.getElementById("posePromptTitle").textContent = POSE_STEPS[currentPoseStep] || "Done";
-      document.getElementById("btnCapturePose").textContent = `📸 CAPTURE POSE (STEP ${currentPoseStep + 1}/10)`;
-      const count = capturedDescriptors.length;
-      const pct = Math.round((count / 10) * 100);
-      document.getElementById("sampleCountText").textContent = String(count);
-      document.getElementById("scanPercentText").textContent = `${pct}%`;
-      document.getElementById("scanProgressBar").style.width = `${pct}%`;
-    }
-
-    async function startGuidedScanSession() {
-      if (!modelsLoaded) {
-        showToast("AI Models abhi load ho rahe hain...");
-        return;
-      }
-
-      const nameInput = document.getElementById("inputPlayerName").value.trim();
-      const roomInput = document.getElementById("inputRoomCode").value.trim().toUpperCase();
-
-      if (!nameInput) {
-        showToast("कृपया अपना नाम लिखें (Name खाली नहीं हो सकता)!");
-        document.getElementById("inputPlayerName").focus();
-        return;
-      }
-
-      const roomCode = roomInput || "AR160";
-      const existingPlayers = await fetchRoomPlayersOnce(roomCode);
-      const now = Date.now();
-      const duplicateActive = Object.values(existingPlayers).some(p => {
-        if (!p || !p.name) return false;
-        const isActive = (now - (p.updatedAt || 0)) <= 25000;
-        return isActive && p.name.trim().toLowerCase() === nameInput.toLowerCase();
-      });
-
-      if (duplicateActive) {
-        showToast(`"${nameInput}" नाम पहले से इस रूम में ऑनलाइन है! दूसरा नाम चुनें।`);
-        return;
-      }
-
-      myName = nameInput;
-      myRoom = roomCode;
-      currentPoseStep = 0;
-      capturedDescriptors = [];
-      latestScanDetection = null;
-
-      document.getElementById("btnStartScan").classList.add("hidden");
-      document.getElementById("faceScanBox").classList.remove("hidden");
-      updatePoseStepUI();
-
-      try {
-        await startSetupCamera();
-      } catch (err) {
-        showToast("Camera permission zaroori hai!");
-        document.getElementById("btnStartScan").classList.remove("hidden");
-        document.getElementById("faceScanBox").classList.add("hidden");
-        return;
-      }
-
-      runScanPreviewLoop();
-    }
-
-    async function runScanPreviewLoop() {
-      const video = document.getElementById("scanVideo");
-      const canvas = document.getElementById("scanCanvas");
-      const ctx = canvas.getContext("2d");
-      const badge = document.getElementById("scanLiveStatusBadge");
-      const options = new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.45 });
-
-      scanOverlayActive = true;
-      let isDetecting = false;
-
-      const tick = async () => {
-        if (!scanOverlayActive) {
-          ctx.clearRect(0, 0, canvas.width, canvas.height);
-          return;
-        }
-        if (!isDetecting && video.readyState >= 2 && video.videoWidth > 0) {
-          isDetecting = true;
-          try {
-            const det = await faceapi
-              .detectSingleFace(video, options)
-              .withFaceLandmarks(true)
-              .withFaceDescriptor();
-
-            if (det && det.descriptor) {
-              latestScanDetection = det;
-              drawBiometricFaceOverlay(ctx, canvas, video, det, setupFacing === "user", "#34d399");
-              badge.textContent = `चेहरा मिला ✓ — "Capture Pose" दबाएं (${POSE_STEPS[currentPoseStep]})`;
-              badge.className = "absolute bottom-3 left-1/2 -translate-x-1/2 z-20 bg-slate-950/90 border border-emerald-400 text-emerald-300 px-3 py-1 rounded-full text-[11px] font-bold whitespace-nowrap max-w-[92%] truncate";
-            } else {
-              latestScanDetection = null;
-              ctx.clearRect(0, 0, canvas.width, canvas.height);
-              badge.textContent = "चेहरा नहीं दिख रहा — कैमरे के सामने आएं";
-              badge.className = "absolute bottom-3 left-1/2 -translate-x-1/2 z-20 bg-slate-950/90 border border-amber-400 text-amber-300 px-3 py-1 rounded-full text-[11px] font-bold whitespace-nowrap max-w-[92%] truncate";
-            }
-          } catch (e) {
-            latestScanDetection = null;
-          } finally {
-            isDetecting = false;
-          }
-        }
-        setTimeout(() => requestAnimationFrame(tick), 85);
-      };
-      requestAnimationFrame(tick);
-    }
-
-    async function captureCurrentPose() {
-      const video = document.getElementById("scanVideo");
-      const options = new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.45 });
-
-      let det = latestScanDetection;
-      if (!det && video.readyState >= 2) {
-        try {
-          det = await faceapi
-            .detectSingleFace(video, options)
-            .withFaceLandmarks(true)
-            .withFaceDescriptor();
-        } catch (e) {}
-      }
-
-      if (!det || !det.descriptor) {
-        showToast("कोई चेहरा डिटेक्ट नहीं हुआ! पहले चेहरा कैमरे में लाएं।");
-        return;
-      }
-
-      capturedDescriptors.push(Array.from(det.descriptor));
-      playTacticalSound("scan");
-      currentPoseStep++;
-
-      if (currentPoseStep < 10) {
-        updatePoseStepUI();
-        showToast(`Pose ${currentPoseStep}/10 कैप्चर! अब: ${POSE_STEPS[currentPoseStep]}`);
-      } else {
-        document.getElementById("sampleCountText").textContent = "10";
-        document.getElementById("scanPercentText").textContent = "100%";
-        document.getElementById("scanProgressBar").style.width = "100%";
-        captureFaceThumbnail(video);
-        scanOverlayActive = false;
-        stopStream(scanStream);
-        scanStream = null;
-        finalizeFaceIdAndSave();
-      }
-    }
-
-    function captureFaceThumbnail(videoEl) {
-      const canvas = document.getElementById("captureCanvas");
-      const ctx = canvas.getContext("2d");
-      if (videoEl && videoEl.readyState >= 2) {
-        ctx.save();
-        if (setupFacing === "user") {
-          ctx.scale(-1, 1);
-          ctx.drawImage(videoEl, -96, 0, 96, 96);
+      questions.forEach(q => {
+        const checked = document.querySelector(`input[name="q-${q.id}"]:checked`);
+        if (checked) {
+          userAnswers[q.id] = parseInt(checked.value, 10);
         } else {
-          ctx.drawImage(videoEl, 0, 0, 96, 96);
+          userAnswers[q.id] = -1;
+          unansweredCount++;
         }
-        ctx.restore();
-        myThumbData = canvas.toDataURL("image/jpeg", 0.65);
-      } else {
-        myThumbData = "https://placehold.co/96x96/0f172a/22d3ee?text=" + encodeURIComponent(myName.slice(0, 2).toUpperCase());
+      });
+
+      if (unansweredCount > 0 && !force) {
+        const warnBox = document.getElementById('warning-box');
+        document.getElementById('warning-text').textContent =
+          `तुमने अभी ${unansweredCount} सवालों का जवाब नहीं दिया है। पहले उन्हें चुन सकते हो, या सीधे Submit कर सकते हो।`;
+        warnBox.classList.remove('hidden');
+        warnBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
       }
-    }
 
-    function finalizeFaceIdAndSave() {
-      const avg = new Array(128).fill(0);
-      for (let d = 0; d < 128; d++) {
-        let sum = 0;
-        for (let s = 0; s < capturedDescriptors.length; s++) {
-          sum += capturedDescriptors[s][d];
+      document.getElementById('warning-box').classList.add('hidden');
+
+      let score = 0;
+      const wrongList = [];
+      const weakTensesMap = {};
+
+      // Build Breakdown HTML
+      const breakdownHTML = questions.map((item, idx) => {
+        const chosenIdx = userAnswers[item.id];
+        const isCorrect = chosenIdx === item.answer;
+        const userText = chosenIdx >= 0 ? item.options[chosenIdx] : 'Unanswered (खाली छोड़ा)';
+        const correctText = item.options[item.answer];
+
+        if (isCorrect) {
+          score++;
+        } else {
+          wrongList.push({
+            num: idx + 1,
+            tense: item.tense,
+            question: item.q,
+            userAnswer: userText,
+            correctAnswer: correctText
+          });
+          weakTensesMap[item.tense] = (weakTensesMap[item.tense] || 0) + 1;
         }
-        avg[d] = Number((sum / capturedDescriptors.length).toFixed(4));
-      }
-      myDescriptor = avg;
 
-      const randomNum = Math.floor(1000 + Math.random() * 9000);
-      myFaceId = "FACE-" + randomNum;
-      myHealth = 100;
-      playTacticalSound("lock");
+        const borderClass = isCorrect ? 'border-emerald-300 bg-emerald-50/40' : 'border-rose-300 bg-rose-50/40';
+        const badgeClass = isCorrect ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800';
+        const badgeLabel = isCorrect ? '✓ Correct' : '✗ Wrong';
 
-      if (db) {
-        const pRef = db.ref(`arShooter/rooms/${myRoom}/players/${myFaceId}`);
-        pRef.set({
-          name: myName,
-          faceId: myFaceId,
-          health: 100,
-          status: "ready",
-          lastHit: 0,
-          descriptor: myDescriptor,
-          updatedAt: Date.now()
-        }).then(() => {
-          pRef.onDisconnect().remove();
-          startHeartbeat();
-          showToast(`10-Angle Face ID (${myFaceId}) सेव हो गया!`);
-          enterLobby();
-        }).catch(() => {
-          showToast("Firebase save issue — lobby me ja rahe hain");
-          enterLobby();
-        });
-      } else {
-        enterLobby();
-      }
-    }
-
-    // ==================== LOBBY ====================
-    function enterLobby() {
-      document.getElementById("faceScanBox").classList.add("hidden");
-      const startBtn = document.getElementById("btnStartScan");
-      startBtn.classList.remove("hidden");
-      startBtn.disabled = false;
-      startBtn.classList.remove("opacity-50");
-
-      document.getElementById("lobbyRoomTitle").textContent = myRoom;
-      document.getElementById("waitingRoomCode").textContent = myRoom;
-      document.getElementById("myLobbyName").textContent = myName;
-      document.getElementById("myLobbyFaceId").textContent = myFaceId;
-      document.getElementById("myFaceThumb").src = myThumbData;
-      document.getElementById("waitingRequestBanner").classList.add("hidden");
-
-      showScreen("screenLobby");
-      attachLobbyListeners();
-    }
-
-    function attachLobbyListeners() {
-      if (!db) return;
-      detachLobbyListeners();
-
-      playersRef = db.ref(`arShooter/rooms/${myRoom}/players`);
-      playersRef.on("value", (snap) => {
-        currentRoomPlayers = snap.val() || {};
-        renderLobbyPlayers(currentRoomPlayers);
-      });
-
-      // Fixed: tracked interval cleanly cleared in detachLobbyListeners()
-      lobbyRefreshTimer = setInterval(() => {
-        if (!document.getElementById("screenLobby").classList.contains("hidden")) {
-          renderLobbyPlayers(currentRoomPlayers);
-        }
-      }, 3000);
-
-      requestRef = db.ref(`arShooter/rooms/${myRoom}/requests/${myFaceId}`);
-      requestRef.on("value", (snap) => {
-        const req = snap.val();
-        if (!req) {
-          document.getElementById("requestModal").classList.add("hidden");
-          return;
-        }
-        if (req.status === "pending") {
-          incomingReq = req;
-          document.getElementById("requestModalText").textContent =
-            `${req.fromName} (${req.fromId}) आपसे कनेक्ट करना चाहता है — Accept या Reject करें?`;
-          document.getElementById("requestModal").classList.remove("hidden");
-          playTacticalSound("scan");
-        }
-      });
-
-      if (myPlayerRef) { myPlayerRef.off(); myPlayerRef = null; }
-      myPlayerRef = db.ref(`arShooter/rooms/${myRoom}/players/${myFaceId}`);
-      myPlayerRef.on("value", (snap) => {
-        const data = snap.val();
-        if (!data) return;
-        const arenaHidden = document.getElementById("screenArena").classList.contains("hidden");
-        if (data.status === "in_match" && data.opponentId && arenaHidden) {
-          opponentId = data.opponentId;
-          opponentName = data.opponentName || "Opponent";
-          document.getElementById("waitingRequestBanner").classList.add("hidden");
-          enterArena();
-        }
-      });
-    }
-
-    function detachLobbyListeners() {
-      if (playersRef) { playersRef.off(); playersRef = null; }
-      if (requestRef) { requestRef.off(); requestRef = null; }
-      if (lobbyRefreshTimer) { clearInterval(lobbyRefreshTimer); lobbyRefreshTimer = null; }
-    }
-
-    function renderLobbyPlayers(players) {
-      const listEl = document.getElementById("lobbyPlayersList");
-      const countBadge = document.getElementById("onlineCountBadge");
-      const now = Date.now();
-
-      const activeOthers = Object.values(players).filter(p => {
-        if (!p || !p.faceId || p.faceId === myFaceId) return false;
-        return (now - (p.updatedAt || 0)) <= 25000;
-      });
-
-      countBadge.textContent = `${activeOthers.length} Online`;
-
-      if (activeOthers.length === 0) {
-        listEl.innerHTML = `
-          <div class="text-center py-8 text-slate-500 text-xs space-y-2">
-            <div class="text-3xl animate-pulse">📡</div>
-            <p>Koi active player online nahi hai...</p>
-            <p class="text-[11px] text-slate-600">Same Room Code (<span class="text-cyan-400 font-tactical">${escapeHTML(myRoom)}</span>) se join karein</p>
+        return `
+          <div class="rounded-xl border-2 ${borderClass} p-4 bg-white">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <span class="text-xs font-bold text-slate-700">Q${idx + 1} • ${item.tense}</span>
+              <span class="text-xs font-bold px-2.5 py-0.5 rounded-full ${badgeClass}">${badgeLabel}</span>
+            </div>
+            <p class="text-sm font-bold text-slate-900 mb-2">${item.q}</p>
+            <div class="text-xs sm:text-sm space-y-1 mb-2.5">
+              <p>तुम्हारा जवाब: <strong class="${isCorrect ? 'text-emerald-700' : 'text-rose-700'}">${userText}</strong></p>
+              ${!isCorrect ? `<p>सही जवाब: <strong class="text-emerald-700">${correctText}</strong></p>` : ''}
+            </div>
+            <p class="text-xs text-slate-700 bg-white/90 border border-slate-200 rounded-lg p-2.5 leading-relaxed">
+              <strong>व्याख्या:</strong> ${item.explanation}
+            </p>
           </div>
         `;
-        return;
-      }
+      }).join('');
 
-      listEl.innerHTML = activeOthers.map(p => `
-        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 flex items-center justify-between gap-2">
-          <div class="min-w-0">
-            <p class="text-sm font-bold text-white truncate">${escapeHTML(p.name)}</p>
-            <p class="font-tactical text-[10px] text-cyan-400">${escapeHTML(p.faceId)} • ${typeof p.health === "number" ? p.health : 100} HP</p>
-          </div>
-          <button type="button" onclick="sendConnectRequest('${escapeHTML(p.faceId)}', '${escapeHTML(p.name)}')"
-            class="px-3.5 py-2 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-tactical font-bold text-[10px] tracking-wider shrink-0 active:scale-95 transition">
-            Connect
-          </button>
-        </div>
-      `).join("");
-    }
+      document.getElementById('breakdown-container').innerHTML = breakdownHTML;
 
-    function sendConnectRequest(targetId, targetName) {
-      if (!db) return;
-      playTacticalSound("scan");
-      db.ref(`arShooter/rooms/${myRoom}/requests/${targetId}`).set({
-        fromId: myFaceId,
-        fromName: myName,
-        status: "pending",
-        timestamp: Date.now()
-      }).then(() => {
-        document.getElementById("waitingRequestBanner").classList.remove("hidden");
-        showToast(`${targetName} ko connect request bheji gayi!`);
-      });
-    }
+      // Calculate score metrics
+      const accuracy = Math.round((score / questions.length) * 100);
+      document.getElementById('score-display').textContent = `${score} / ${questions.length}`;
+      document.getElementById('accuracy-display').textContent = `Accuracy: ${accuracy}%`;
 
-    function respondToRequest(accepted) {
-      document.getElementById("requestModal").classList.add("hidden");
-      if (!incomingReq || !db) return;
-
-      const req = incomingReq;
-      incomingReq = null;
-      db.ref(`arShooter/rooms/${myRoom}/requests/${myFaceId}`).remove();
-
-      if (accepted) {
-        opponentId = req.fromId;
-        opponentName = req.fromName;
-
-        db.ref(`arShooter/rooms/${myRoom}/players/${myFaceId}`).update({
-          status: "in_match",
-          health: 100,
-          opponentId: req.fromId,
-          opponentName: req.fromName,
-          updatedAt: Date.now()
-        });
-        db.ref(`arShooter/rooms/${myRoom}/players/${req.fromId}`).update({
-          status: "in_match",
-          health: 100,
-          opponentId: myFaceId,
-          opponentName: myName,
-          updatedAt: Date.now()
-        });
-        enterArena();
+      const gradeBadge = document.getElementById('grade-badge');
+      if (accuracy >= 85) {
+        gradeBadge.textContent = 'Excellent! 🌟';
+        gradeBadge.className = 'px-4 py-1.5 rounded-full text-sm font-bold bg-emerald-100 text-emerald-900 shadow';
+      } else if (accuracy >= 60) {
+        gradeBadge.textContent = 'Good Effort! 👍';
+        gradeBadge.className = 'px-4 py-1.5 rounded-full text-sm font-bold bg-amber-100 text-amber-900 shadow';
       } else {
-        showToast("Request reject kar di gayi.");
+        gradeBadge.textContent = 'Needs Revision 📚';
+        gradeBadge.className = 'px-4 py-1.5 rounded-full text-sm font-bold bg-rose-100 text-rose-900 shadow';
       }
+
+      const weakTenses = Object.keys(weakTensesMap);
+      document.getElementById('weak-areas-summary').innerHTML =
+        weakTenses.length === 0
+          ? '🎉 शानदार! तुम्हारा कोई भी tense गलत नहीं हुआ — सभी 12 tenses clear हैं!'
+          : `<strong>Weak Areas (जिन tenses में गलती हुई):</strong> ${weakTenses.map(t => `${t} (${weakTensesMap[t]})`).join(', ')}`;
+
+      // Generate cleanly formatted AI Tutor Prompt
+      let promptLines = [
+        `Hi! I just completed the "Stage 2: Tense Diagnostic Quiz" (Class 9 English Grammar - All 12 Tenses).`,
+        ``,
+        `Overall Score: ${score}/${questions.length} (${accuracy}%)`,
+        `Weak Tenses: ${weakTenses.length ? weakTenses.map(t => `${t} (${weakTensesMap[t]} wrong)`).join(', ') : 'None! All correct.'}`,
+        ``
+      ];
+
+      if (wrongList.length > 0) {
+        promptLines.push(`Here are the questions I answered incorrectly:`);
+        wrongList.forEach(w => {
+          promptLines.push(`- Q${w.num} [${w.tense}]: ${w.question}`);
+          promptLines.push(`  My answer: "${w.userAnswer}" | Correct answer: "${w.correctAnswer}"`);
+        });
+        promptLines.push(``);
+        promptLines.push(`Please explain only these mistakes in simple Hindi/Hinglish and briefly teach me only my weak tenses so I can fix them before my exam.`);
+      } else {
+        promptLines.push(`I got all 20 questions right! Please move me directly to Stage 3: Subject-Verb Agreement.`);
+      }
+
+      document.getElementById('ai-prompt-box').value = promptLines.join('\n');
+
+      // Switch screens
+      document.getElementById('quiz-section').classList.add('hidden');
+      document.getElementById('results-section').classList.remove('hidden');
+      document.getElementById('progress-bar').style.width = '100%';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    function leaveLobbyToSetup() {
-      detachLobbyListeners();
-      stopHeartbeat();
-      scanOverlayActive = false;
-      if (myPlayerRef) { myPlayerRef.off(); myPlayerRef = null; }
-      if (db && myFaceId) {
-        db.ref(`arShooter/rooms/${myRoom}/players/${myFaceId}`).remove();
-      }
-      showScreen("screenSetup");
-    }
-
-    // ==================== SELF-TEST / LIVE FACE LOOKUP MODE ====================
-    async function openSelfTestMode() {
-      if (!modelsLoaded) {
-        showToast("AI Models abhi load ho rahe hain...");
-        return;
-      }
-      scanOverlayActive = false;
-      stopStream(scanStream);
-      scanStream = null;
-
-      testReturnScreen = document.getElementById("screenLobby").classList.contains("hidden") ? "screenSetup" : "screenLobby";
-      const roomInput = document.getElementById("inputRoomCode").value.trim().toUpperCase();
-      myRoom = roomInput || myRoom || "AR160";
-
-      showScreen("screenTest");
-      document.getElementById("testThresholdBadge").textContent = `MIN ${matchThresholdPct}%`;
-      document.getElementById("testLatencyText").textContent = "Latency: -- ms";
-      document.getElementById("testTargetStatus").textContent = "SYNCING FIREBASE ROOM...";
-
+    // =====================================================================
+    // COPY PROMPT (Iframe-safe document.execCommand('copy'))
+    // =====================================================================
+    function copyPrompt() {
+      const textarea = document.getElementById('ai-prompt-box');
+      textarea.select();
+      textarea.setSelectionRange(0, 99999);
+      let success = false;
       try {
-        await startTestCamera();
+        success = document.execCommand('copy');
       } catch (e) {
-        showToast("Camera permission zaroori hai!");
-        exitSelfTestMode();
-        return;
+        success = false;
       }
 
-      attachTestPlayersListener();
-      startTestTrackingLoop();
-    }
-
-    async function startTestCamera() {
-      stopStream(testStream);
-      const video = document.getElementById("testVideo");
-      testStream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: testFacing, width: { ideal: 640 }, height: { ideal: 480 } },
-        audio: false
-      });
-      video.srcObject = testStream;
-      if (testFacing === "user") video.classList.add("scale-x-[-1]");
-      else video.classList.remove("scale-x-[-1]");
-      await video.play().catch(() => {});
-    }
-
-    async function flipTestCamera() {
-      testFacing = testFacing === "user" ? "environment" : "user";
-      try {
-        await startTestCamera();
-        showToast(testFacing === "user" ? "Front Camera Active" : "Back Camera Active");
-      } catch (e) {
-        showToast("Camera flip failed");
-      }
-    }
-
-    function attachTestPlayersListener() {
-      if (!db) return;
-      if (testPlayersRef) { testPlayersRef.off(); testPlayersRef = null; }
-      testPlayersRef = db.ref(`arShooter/rooms/${myRoom}/players`);
-      testPlayersRef.on("value", (snap) => {
-        testRoomPlayersMap = snap.val() || {};
-        const count = Object.keys(testRoomPlayersMap).length;
-        document.getElementById("testDbCountText").textContent = `Room ${myRoom} • ${count} Face IDs Saved`;
-      });
-    }
-
-    function refreshTestPlayers() {
-      playTacticalSound("scan");
-      if (!db) return;
-      db.ref(`arShooter/rooms/${myRoom}/players`).get().then(snap => {
-        testRoomPlayersMap = snap.val() || {};
-        const count = Object.keys(testRoomPlayersMap).length;
-        document.getElementById("testDbCountText").textContent = `Room ${myRoom} • ${count} Face IDs Saved`;
-        showToast(`Synced ${count} players from Firebase!`);
-      });
-    }
-
-    async function startTestTrackingLoop() {
-      const video = document.getElementById("testVideo");
-      const canvas = document.getElementById("testCanvas");
-      const ctx = canvas.getContext("2d");
-      const labelsLayer = document.getElementById("testLabelsLayer");
-      const statusEl = document.getElementById("testTargetStatus");
-      const options = new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.42 });
-
-      const myDescFloat = Array.isArray(myDescriptor) && myDescriptor.length === 128
-        ? new Float32Array(myDescriptor) : null;
-
-      testLoopActive = true;
-      let isDetecting = false;
-
-      const tick = async () => {
-        if (!testLoopActive) {
-          ctx.clearRect(0, 0, canvas.width, canvas.height);
-          labelsLayer.innerHTML = "";
-          return;
-        }
-        if (!isDetecting && video.readyState >= 2 && video.videoWidth > 0) {
-          isDetecting = true;
-          try {
-            const detections = await faceapi
-              .detectAllFaces(video, options)
-              .withFaceLandmarks(true)
-              .withFaceDescriptors();
-
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-            const now = Date.now();
-            const playersArr = Object.values(testRoomPlayersMap).filter(p => p && Array.isArray(p.descriptor) && p.descriptor.length === 128);
-
-            let labelsHtml = "";
-            let foundPrimary = null;
-
-            for (const det of detections) {
-              let bestMatch = null;
-              let bestDist = 999;
-
-              // Check all saved Firebase players in this room
-              for (const p of playersArr) {
-                const dist = faceapi.euclideanDistance(det.descriptor, new Float32Array(p.descriptor));
-                if (dist < bestDist) {
-                  bestDist = dist;
-                  bestMatch = p;
-                }
-              }
-
-              // Also compare against local descriptor if user hasn't saved yet
-              let matchedIsMe = false;
-              if (myDescFloat) {
-                const myDist = faceapi.euclideanDistance(det.descriptor, myDescFloat);
-                if (!bestMatch || myDist <= bestDist) {
-                  bestDist = myDist;
-                  matchedIsMe = true;
-                  bestMatch = bestMatch && bestMatch.faceId === myFaceId
-                    ? bestMatch
-                    : { faceId: myFaceId || "LOCAL-ME", name: myName || "आप (YOU)", health: myHealth, updatedAt: now };
-                }
-              } else if (bestMatch && bestMatch.faceId === myFaceId) {
-                matchedIsMe = true;
-              }
-
-              const matchPct = distanceToMatchPct(bestDist);
-              const isMatched = bestMatch && matchPct >= matchThresholdPct;
-              const color = !isMatched ? "#94a3b8" : (matchedIsMe ? "#22d3ee" : "#34d399");
-
-              const mapped = drawBiometricFaceOverlay(ctx, canvas, video, det, testFacing === "user", color, false);
-              if (!mapped) continue;
-
-              const tilt = estimateHeadTilt3D(det, testFacing === "user");
-              const topPx = Math.max(88, mapped.topY - 8);
-
-              if (isMatched) {
-                const hp = typeof bestMatch.health === "number" ? bestMatch.health : 100;
-                const isOnline = (now - (bestMatch.updatedAt || 0)) <= 25000;
-                const title = matchedIsMe ? `आप (YOU) - ${escapeHTML(bestMatch.name)}` : escapeHTML(bestMatch.name);
-
-                if (!foundPrimary) {
-                  foundPrimary = bestMatch;
-                  testActiveTargetId = bestMatch.faceId;
-                  testLastHitPos = { x: mapped.screenX, y: mapped.screenY };
-                }
-
-                labelsHtml += `
-                  <div class="absolute" style="left:${mapped.cx}px; top:${topPx}px; transform:translate(-50%,-100%);">
-                    <div class="rounded-xl px-3 py-1.5 min-w-[185px] backdrop-blur-sm border-2 ${matchedIsMe ? 'bg-cyan-950/90 border-cyan-400 shadow-[0_0_18px_rgba(34,211,238,0.45)]' : 'bg-slate-950/90 border-emerald-400 shadow-[0_0_18px_rgba(16,185,129,0.45)]'}"
-                         style="transform:perspective(500px) rotateY(${tilt.rotY}deg) rotateX(${tilt.rotX}deg);">
-                      <div class="flex items-center justify-between gap-2 text-[10px] mb-1">
-                        <span class="font-bold text-white truncate max-w-[115px]">${title}</span>
-                        <span class="font-tactical font-bold ${matchedIsMe ? 'text-cyan-300' : 'text-emerald-400'}">${matchPct}%</span>
-                      </div>
-                      <div class="w-full h-2 bg-slate-900 rounded-full overflow-hidden border border-slate-700">
-                        <div class="h-full bg-gradient-to-r from-rose-500 via-amber-400 to-emerald-400 transition-all duration-150" style="width:${Math.max(0, Math.min(100, hp))}%"></div>
-                      </div>
-                      <div class="flex items-center justify-between mt-1 text-[8px] font-tactical">
-                        <span class="${isOnline ? 'text-emerald-400' : 'text-amber-300'}">${isOnline ? 'ONLINE' : 'SAVED'} • d:${bestDist.toFixed(2)}</span>
-                        <span class="text-white font-bold">${hp} HP</span>
-                      </div>
-                    </div>
-                  </div>
-                `;
-              } else {
-                labelsHtml += `
-                  <div class="absolute" style="left:${mapped.cx}px; top:${topPx}px; transform:translate(-50%,-100%);">
-                    <div class="px-2.5 py-1 rounded-lg bg-slate-900/90 border border-slate-500 text-slate-300 font-tactical text-[10px] font-bold">
-                      Unknown / Non (${matchPct}%)
-                    </div>
-                  </div>
-                `;
-              }
-            }
-
-            labelsLayer.innerHTML = labelsHtml;
-            if (foundPrimary) {
-              statusEl.textContent = `LOCKED: ${foundPrimary.name} (${foundPrimary.faceId}) • ${typeof foundPrimary.health === "number" ? foundPrimary.health : 100} HP`;
-            } else {
-              testActiveTargetId = null;
-              statusEl.textContent = detections.length > 0 ? "FACE NOT MATCHED (THRESHOLD SE KAM)" : "LOOK AT CAMERA TO IDENTIFY FACE";
-            }
-          } catch (e) {
-            // Keep loop alive
-          } finally {
-            isDetecting = false;
-          }
-        }
-        setTimeout(() => requestAnimationFrame(tick), 85);
-      };
-      requestAnimationFrame(tick);
-    }
-
-    function fireSelfTestShot() {
-      playTacticalSound("fire");
-
-      // Gun recoil & muzzle flash
-      const gun = document.getElementById("testGunContainer");
-      gun.classList.remove("gun-idle", "gun-recoil");
-      void gun.offsetWidth;
-      gun.classList.add("gun-recoil");
-      clearTimeout(gun._t);
-      gun._t = setTimeout(() => {
-        gun.classList.remove("gun-recoil");
-        gun.classList.add("gun-idle");
-      }, 250);
-
-      const muzzle = document.getElementById("testMuzzleFlashEl");
-      muzzle.classList.remove("hidden", "animate-muzzle");
-      void muzzle.offsetWidth;
-      muzzle.classList.add("animate-muzzle");
-
-      // Screen flash & popup
-      const flash = document.getElementById("testDamageFlashOverlay");
-      flash.classList.remove("hidden", "animate-damage");
-      void flash.offsetWidth;
-      flash.classList.add("animate-damage");
-      if (navigator.vibrate) navigator.vibrate(90);
-
-      const popupLayer = document.getElementById("testPopupsLayer");
-      const pop = document.createElement("div");
-      pop.className = "absolute font-tactical font-black text-rose-400 text-lg drop-shadow-[0_0_10px_rgba(244,63,94,0.9)] animate-dmg-popup";
-      pop.style.left = `${testLastHitPos.x || window.innerWidth / 2}px`;
-      pop.style.top = `${testLastHitPos.y || window.innerHeight * 0.4}px`;
-      pop.textContent = "-20 HP";
-      popupLayer.appendChild(pop);
-      setTimeout(() => pop.remove(), 800);
-
-      const targetId = testActiveTargetId || myFaceId;
-      const t0 = performance.now();
-
-      if (db && targetId && targetId !== "LOCAL-ME" && testRoomPlayersMap[targetId]) {
-        const hpRef = db.ref(`arShooter/rooms/${myRoom}/players/${targetId}/health`);
-        hpRef.transaction(curr => Math.max(0, (typeof curr === "number" ? curr : 100) - 20), (err, committed) => {
-          const latencyMs = Math.round(performance.now() - t0);
-          document.getElementById("testLatencyText").textContent = `Fire-to-Hit Latency: ${latencyMs} ms`;
-          if (!err && committed) {
-            playTacticalSound("hit");
-            showToast(`Hit confirmed in ${latencyMs} ms! (-20 HP)`);
-          }
-        });
+      const btnText = document.getElementById('copy-btn-text');
+      const btn = document.getElementById('copy-btn');
+      if (success) {
+        btnText.textContent = 'Copied!';
+        btn.classList.remove('bg-amber-600', 'hover:bg-amber-700');
+        btn.classList.add('bg-emerald-600', 'hover:bg-emerald-700');
+        setTimeout(() => {
+          btnText.textContent = 'Copy Prompt';
+          btn.classList.remove('bg-emerald-600', 'hover:bg-emerald-700');
+          btn.classList.add('bg-amber-600', 'hover:bg-amber-700');
+        }, 2000);
       } else {
-        myHealth = Math.max(0, myHealth - 20);
-        const latencyMs = Math.round(performance.now() - t0);
-        document.getElementById("testLatencyText").textContent = `Local Hit Speed: ${latencyMs} ms`;
-        showToast(`Local Test Hit: ${myHealth} HP bacha`);
+        btnText.textContent = 'Select & Copy';
       }
     }
 
-    function resetTestTargetHp() {
-      const targetId = testActiveTargetId || myFaceId;
-      myHealth = 100;
-      if (db && targetId && targetId !== "LOCAL-ME" && testRoomPlayersMap[targetId]) {
-        db.ref(`arShooter/rooms/${myRoom}/players/${targetId}`).update({
-          health: 100,
-          lastHit: 0,
-          updatedAt: Date.now()
-        });
-      }
-      playTacticalSound("lock");
-      showToast("HP Reset to 100 ✓");
+    // =====================================================================
+    // RETAKE QUIZ
+    // =====================================================================
+    function retakeQuiz() {
+      document.getElementById('results-section').classList.add('hidden');
+      document.getElementById('quiz-section').classList.remove('hidden');
+      renderQuiz();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    function exitSelfTestMode() {
-      testLoopActive = false;
-      stopStream(testStream);
-      testStream = null;
-      if (testPlayersRef) { testPlayersRef.off(); testPlayersRef = null; }
-      showScreen(testReturnScreen);
-    }
-
-    // ==================== 3D AR COMBAT ARENA ====================
-    async function startArenaCamera() {
-      stopStream(arenaStream);
-      const video = document.getElementById("arenaVideo");
-      arenaStream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: arenaFacing, width: { ideal: 640 }, height: { ideal: 480 } },
-        audio: false
-      });
-      video.srcObject = arenaStream;
-      if (arenaFacing === "user") video.classList.add("scale-x-[-1]");
-      else video.classList.remove("scale-x-[-1]");
-      await video.play().catch(() => {});
-    }
-
-    async function flipArenaCamera() {
-      arenaFacing = arenaFacing === "environment" ? "user" : "environment";
-      motionTrackState.active = false;
-      try {
-        await startArenaCamera();
-        showToast(arenaFacing === "user" ? "Front Camera Active" : "Back Camera Active");
-      } catch (e) {
-        showToast("Camera flip failed");
-      }
-    }
-
-    function toggleScopeMode() {
-      isScopeActive = !isScopeActive;
-      playTacticalSound("scope");
-      const wrapper = document.getElementById("arenaViewportWrapper");
-      const scopeOverlay = document.getElementById("scopeOverlay");
-      const btnScope = document.getElementById("btnScopeToggle");
-
-      if (isScopeActive) {
-        wrapper.style.transform = "scale(1.65)";
-        scopeOverlay.classList.remove("hidden");
-        btnScope.className = "px-4 h-16 rounded-2xl bg-cyan-400 text-slate-950 border-2 border-white font-tactical font-black text-xs tracking-wider shadow-[0_0_20px_rgba(34,211,238,0.65)] active:scale-95 transition";
-      } else {
-        wrapper.style.transform = "scale(1)";
-        scopeOverlay.classList.add("hidden");
-        btnScope.className = "px-4 h-16 rounded-2xl bg-slate-900/90 border-2 border-cyan-400/70 text-cyan-200 font-tactical font-bold text-xs tracking-wider shadow-lg active:scale-95 transition";
-      }
-    }
-
-    function resetTrackedTarget() {
-      motionTrackState.active = false;
-      setOpponentHudState(false, 0, false);
-      playTacticalSound("scan");
-      showToast("Target reset — naya face scan ho raha hai");
-    }
-
-    async function enterArena() {
-      detachLobbyListeners();
-      showScreen("screenArena");
-
-      myHealth = 100;
-      opponentHealth = 100;
-      opponentDescriptor = null;
-      motionTrackState.active = false;
-      isScopeActive = false;
-      document.getElementById("arenaViewportWrapper").style.transform = "scale(1)";
-      document.getElementById("scopeOverlay").classList.add("hidden");
-      document.getElementById("selfFloatingHud").classList.add("hidden");
-      document.getElementById("nonFaceLabel").classList.add("hidden");
-
-      setOpponentHudState(false, 0, false);
-      updateMyHealthUI();
-      updateOpponentHealthUI();
-
-      document.getElementById("hudMyFaceId").textContent = myFaceId;
-      document.getElementById("hudOppName").textContent = opponentName;
-      document.getElementById("eliminatedOverlay").classList.add("hidden");
-      document.getElementById("victoryOverlay").classList.add("hidden");
-
-      try {
-        await startArenaCamera();
-      } catch (err) {
-        showToast("Camera unavailable — Flip button try karein");
-      }
-
-      attachArenaListeners();
-      startArenaTrackingLoop();
-    }
-
-    function attachArenaListeners() {
-      if (!db) return;
-
-      // Fixed: always .off() before attaching to prevent duplicate listeners
-      if (myPlayerRef) { myPlayerRef.off(); myPlayerRef = null; }
-      myPlayerRef = db.ref(`arShooter/rooms/${myRoom}/players/${myFaceId}`);
-      myPlayerRef.on("value", (snap) => {
-        const data = snap.val();
-        if (!data) return;
-
-        const newHp = typeof data.health === "number" ? data.health : 100;
-        const hitTime = data.lastHit || 0;
-
-        if (hitTime > lastKnownHit && newHp < myHealth) {
-          triggerHitFeedback();
-        }
-        lastKnownHit = hitTime;
-        myHealth = newHp;
-        updateMyHealthUI();
-
-        if (myHealth <= 0) {
-          document.getElementById("btnFire").disabled = true;
-          document.getElementById("eliminatedOverlay").classList.remove("hidden");
-        } else {
-          document.getElementById("btnFire").disabled = false;
-          document.getElementById("eliminatedOverlay").classList.add("hidden");
-        }
-      });
-
-      if (oppPlayerRef) { oppPlayerRef.off(); oppPlayerRef = null; }
-      if (opponentId) {
-        oppPlayerRef = db.ref(`arShooter/rooms/${myRoom}/players/${opponentId}`);
-        oppPlayerRef.on("value", (snap) => {
-          const data = snap.val();
-          if (!data) return;
-          opponentName = data.name || opponentName;
-          document.getElementById("hudOppName").textContent = opponentName;
-          opponentHealth = typeof data.health === "number" ? data.health : 100;
-          updateOpponentHealthUI();
-
-          if (Array.isArray(data.descriptor) && data.descriptor.length === 128) {
-            opponentDescriptor = new Float32Array(data.descriptor);
-          }
-
-          if (opponentHealth <= 0) {
-            document.getElementById("victoryOverlay").classList.remove("hidden");
-          } else {
-            document.getElementById("victoryOverlay").classList.add("hidden");
-          }
-        });
-      }
-    }
-
-    function setOpponentHudState(locked, matchPct, isMotionHold) {
-      const wasLocked = isTargetLocked;
-      isTargetLocked = locked;
-      const tracker = document.getElementById("targetTracker");
-      const idleBadge = document.getElementById("idleAimBadge");
-      const modeBadge = document.getElementById("arenaModeBadge");
-      const btnFire = document.getElementById("btnFire");
-      const tag = document.getElementById("trackModeTag");
-      const crosshairRing = document.getElementById("centerCrosshairRing");
-
-      if (locked) {
-        if (!wasLocked) playTacticalSound("lock");
-        tracker.classList.remove("hidden");
-        idleBadge.classList.add("hidden");
-        document.getElementById("hudMatchPct").textContent = `${matchPct}%`;
-        tag.textContent = isMotionHold ? "MOTION TRACKING" : "FACE LOCKED ✓";
-        modeBadge.textContent = isAimAlignedOnTarget
-          ? `AIM ALIGNED (${matchPct}%) • TAP FIRE (-20 HP)`
-          : `TARGET LOCKED (${matchPct}%) • AIM CROSSHAIR ON FACE`;
-        crosshairRing.className = isAimAlignedOnTarget
-          ? "relative w-12 h-12 rounded-full border-2 border-emerald-400 shadow-[0_0_16px_rgba(52,211,153,0.75)] transition-colors duration-100"
-          : "relative w-12 h-12 rounded-full border border-cyan-400/60 transition-colors duration-100";
-        btnFire.className = "flex-1 h-16 rounded-full bg-gradient-to-b from-rose-500 to-red-700 border-4 border-rose-300 text-white font-tactical font-black text-lg tracking-widest shadow-[0_0_28px_rgba(244,63,94,0.75)] active:scale-90 transition flex items-center justify-center";
-      } else {
-        isAimAlignedOnTarget = false;
-        tracker.classList.add("hidden");
-        idleBadge.classList.remove("hidden");
-        crosshairRing.className = "relative w-12 h-12 rounded-full border border-cyan-400/50 transition-colors duration-100";
-        modeBadge.textContent = `NO LOCK • AIM ON ${matchThresholdPct}%+ MATCHED OPPONENT`;
-        btnFire.className = "flex-1 h-16 rounded-full bg-gradient-to-b from-slate-700 to-slate-800 border-4 border-slate-500 text-slate-300 font-tactical font-black text-lg tracking-widest shadow-lg active:scale-90 transition flex items-center justify-center";
-      }
-    }
-
-    // Checks actual screen viewport coords so it stays accurate at 1x AND 1.65x Scope Zoom
-    function checkCrosshairAlignsWithScreenBox(screenX, screenY, screenW, screenH) {
-      const centerX = window.innerWidth / 2;
-      const centerY = window.innerHeight / 2;
-      const halfW = Math.max(52, screenW * 0.65);
-      const halfH = Math.max(58, screenH * 0.65);
-      return Math.abs(centerX - screenX) <= halfW && Math.abs(centerY - screenY) <= halfH;
-    }
-
-    async function startArenaTrackingLoop() {
-      const video = document.getElementById("arenaVideo");
-      const canvas = document.getElementById("arenaCanvas");
-      const ctx = canvas.getContext("2d");
-      const tracker = document.getElementById("targetTracker");
-      const opp3dCard = document.getElementById("opp3dCard");
-      const selfHud = document.getElementById("selfFloatingHud");
-      const self3dCard = document.getElementById("self3dCard");
-      const nonLabel = document.getElementById("nonFaceLabel");
-
-      const myDescFloat = Array.isArray(myDescriptor) && myDescriptor.length === 128
-        ? new Float32Array(myDescriptor) : null;
-
-      const options = new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.42 });
-      arenaLoopActive = true;
-      let isDetecting = false;
-
-      const tick = async () => {
-        if (!arenaLoopActive) {
-          ctx.clearRect(0, 0, canvas.width, canvas.height);
-          return;
-        }
-        const now = Date.now();
-        if (!isDetecting && modelsLoaded && video.readyState >= 2 && video.videoWidth > 0) {
-          isDetecting = true;
-          try {
-            const detections = await faceapi
-              .detectAllFaces(video, options)
-              .withFaceLandmarks(true)
-              .withFaceDescriptors();
-
-            let matchedOpp = null;
-            let bestOppPct = 0;
-            let matchedSelf = null;
-            let bestSelfPct = 0;
-            let bestSelfDist = 0;
-            let unmatchedDet = null;
-
-            for (const det of detections) {
-              let oppPct = 0;
-              let selfPct = 0;
-              let distSelf = 9;
-
-              if (opponentDescriptor) {
-                const distOpp = faceapi.euclideanDistance(det.descriptor, opponentDescriptor);
-                oppPct = distanceToMatchPct(distOpp);
-              }
-              if (myDescFloat) {
-                distSelf = faceapi.euclideanDistance(det.descriptor, myDescFloat);
-                selfPct = distanceToMatchPct(distSelf);
-              }
-
-              if (oppPct >= matchThresholdPct && oppPct >= selfPct && oppPct > bestOppPct) {
-                bestOppPct = oppPct;
-                matchedOpp = det;
-              } else if (selfPct >= matchThresholdPct && selfPct > oppPct && selfPct > bestSelfPct) {
-                bestSelfPct = selfPct;
-                bestSelfDist = distSelf;
-                matchedSelf = det;
-              } else if (!unmatchedDet) {
-                unmatchedDet = det;
-              }
-            }
-
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-            if (matchedSelf) {
-              const mSelf = drawBiometricFaceOverlay(ctx, canvas, video, matchedSelf, arenaFacing === "user", "#22d3ee", false);
-              const tiltSelf = estimateHeadTilt3D(matchedSelf, arenaFacing === "user");
-              if (mSelf) {
-                selfHud.classList.remove("hidden");
-                selfHud.style.left = `${mSelf.cx}px`;
-                selfHud.style.top = `${Math.max(88, mSelf.topY - 8)}px`;
-                self3dCard.style.transform = `perspective(500px) rotateY(${tiltSelf.rotY}deg) rotateX(${tiltSelf.rotX}deg)`;
-                document.getElementById("selfFloatMatch").textContent = `${bestSelfPct}%`;
-                document.getElementById("selfFloatDist").textContent = `dist: ${bestSelfDist.toFixed(2)}`;
-                document.getElementById("selfFloatHpText").textContent = `${Math.max(0, myHealth)} HP`;
-                document.getElementById("selfFloatHpBar").style.width = `${Math.max(0, Math.min(100, myHealth))}%`;
-              }
-            } else {
-              selfHud.classList.add("hidden");
-            }
-
-            if (matchedOpp) {
-              const mOpp = drawBiometricFaceOverlay(ctx, canvas, video, matchedOpp, arenaFacing === "user", "#34d399", false);
-              const tiltOpp = estimateHeadTilt3D(matchedOpp, arenaFacing === "user");
-              if (mOpp) {
-                motionTrackState = {
-                  active: true,
-                  x: mOpp.cx, y: mOpp.cy, topY: mOpp.topY,
-                  w: mOpp.screenW, h: mOpp.screenH,
-                  screenX: mOpp.screenX, screenY: mOpp.screenY,
-                  rotY: tiltOpp.rotY, rotX: tiltOpp.rotX,
-                  expiresAt: now + 1800
-                };
-                lastLockedScreenPos = { x: mOpp.screenX, y: mOpp.screenY };
-                tracker.style.left = `${mOpp.cx}px`;
-                tracker.style.top = `${Math.max(92, mOpp.topY - 8)}px`;
-                opp3dCard.style.transform = `perspective(500px) rotateY(${tiltOpp.rotY}deg) rotateX(${tiltOpp.rotX}deg)`;
-                isAimAlignedOnTarget = checkCrosshairAlignsWithScreenBox(mOpp.screenX, mOpp.screenY, mOpp.screenW, mOpp.screenH);
-                setOpponentHudState(true, bestOppPct, false);
-              }
-            } else if (motionTrackState.active && now < motionTrackState.expiresAt) {
-              tracker.style.left = `${motionTrackState.x}px`;
-              tracker.style.top = `${Math.max(92, motionTrackState.topY - 8)}px`;
-              opp3dCard.style.transform = `perspective(500px) rotateY(${motionTrackState.rotY}deg) rotateX(${motionTrackState.rotX}deg)`;
-              lastLockedScreenPos = { x: motionTrackState.screenX, y: motionTrackState.screenY };
-              isAimAlignedOnTarget = checkCrosshairAlignsWithScreenBox(motionTrackState.screenX, motionTrackState.screenY, motionTrackState.w, motionTrackState.h);
-              setOpponentHudState(true, Math.max(matchThresholdPct, bestOppPct), true);
-            } else {
-              motionTrackState.active = false;
-              setOpponentHudState(false, 0, false);
-            }
-
-            if (!matchedOpp && !matchedSelf && unmatchedDet) {
-              const mNon = drawBiometricFaceOverlay(ctx, canvas, video, unmatchedDet, arenaFacing === "user", "#94a3b8", false);
-              if (mNon) {
-                nonLabel.classList.remove("hidden");
-                nonLabel.style.left = `${mNon.cx}px`;
-                nonLabel.style.top = `${Math.max(85, mNon.topY - 6)}px`;
-              }
-            } else {
-              nonLabel.classList.add("hidden");
-            }
-          } catch (e) {
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-            setOpponentHudState(false, 0, false);
-          } finally {
-            isDetecting = false;
-          }
-        }
-        setTimeout(() => requestAnimationFrame(tick), 85);
-      };
-      requestAnimationFrame(tick);
-    }
-
-    function updateMyHealthUI() {
-      const clamped = Math.max(0, Math.min(100, myHealth));
-      document.getElementById("hudMyHpText").textContent = `${clamped} HP`;
-      document.getElementById("hudMyHpBar").style.width = `${clamped}%`;
-    }
-
-    function updateOpponentHealthUI() {
-      const clamped = Math.max(0, Math.min(100, opponentHealth));
-      document.getElementById("hudOppHpText").textContent = `${clamped} HP`;
-      document.getElementById("hudOppHpBar").style.width = `${clamped}%`;
-    }
-
-    function handleFireShot() {
-      if (myHealth <= 0 || opponentHealth <= 0 || !opponentId) return;
-
-      if (!isTargetLocked) {
-        showToast(`कोई target lock नहीं है! Opponent का चेहरा (${matchThresholdPct}%+) स्कैन करें।`);
-        return;
-      }
-
-      if (!isAimAlignedOnTarget) {
-        showToast("निशाना चूक गया! Crosshair को opponent के चेहरे पर लाएं।");
-        return;
-      }
-
-      playTacticalSound("fire");
-
-      const gun = document.getElementById("fpGunContainer");
-      gun.classList.remove("gun-idle", "gun-recoil");
-      void gun.offsetWidth;
-      gun.classList.add("gun-recoil");
-      clearTimeout(gun._recoilTimer);
-      gun._recoilTimer = setTimeout(() => {
-        gun.classList.remove("gun-recoil");
-        gun.classList.add("gun-idle");
-      }, 250);
-
-      const muzzle = document.getElementById("muzzleFlashEl");
-      muzzle.classList.remove("hidden", "animate-muzzle");
-      void muzzle.offsetWidth;
-      muzzle.classList.add("animate-muzzle");
-
-      const marker = document.getElementById("hitMarkerX");
-      marker.classList.remove("hidden", "animate-hit-marker");
-      void marker.offsetWidth;
-      marker.classList.add("animate-hit-marker");
-
-      spawnDamagePopup(lastLockedScreenPos.x, lastLockedScreenPos.y);
-
-      // Fixed: atomic Firebase transaction to prevent HP race conditions
-      if (db) {
-        const oppRef = db.ref(`arShooter/rooms/${myRoom}/players/${opponentId}`);
-        oppRef.child("health").transaction(curr => Math.max(0, (typeof curr === "number" ? curr : 100) - 20));
-        oppRef.child("lastHit").set(Date.now());
-      }
-    }
-
-    function spawnDamagePopup(x, y) {
-      const layer = document.getElementById("damagePopupsLayer");
-      const el = document.createElement("div");
-      el.className = "absolute font-tactical font-black text-rose-400 text-lg drop-shadow-[0_0_10px_rgba(244,63,94,0.9)] animate-dmg-popup";
-      el.style.left = `${x || window.innerWidth / 2}px`;
-      el.style.top = `${y || window.innerHeight * 0.42}px`;
-      el.textContent = "-20 HP";
-      layer.appendChild(el);
-      setTimeout(() => el.remove(), 800);
-    }
-
-    function triggerHitFeedback() {
-      playTacticalSound("hit");
-      if (navigator.vibrate) navigator.vibrate([140, 45, 140]);
-      const flash = document.getElementById("damageFlashOverlay");
-      flash.classList.remove("hidden", "animate-damage");
-      void flash.offsetWidth;
-      flash.classList.add("animate-damage");
-    }
-
-    function resetMatchHealth() {
-      if (!db) return;
-      const now = Date.now();
-      db.ref(`arShooter/rooms/${myRoom}/players/${myFaceId}`).update({
-        health: 100, lastHit: 0, updatedAt: now
-      });
-      if (opponentId) {
-        db.ref(`arShooter/rooms/${myRoom}/players/${opponentId}`).update({
-          health: 100, lastHit: 0, updatedAt: now
-        });
-      }
-      showToast("Match Reset! Dono ki health 100 HP");
-    }
-
-    function exitArenaToLobby() {
-      arenaLoopActive = false;
-      motionTrackState.active = false;
-      stopStream(arenaStream);
-      arenaStream = null;
-      if (oppPlayerRef) { oppPlayerRef.off(); oppPlayerRef = null; }
-      if (db && myFaceId) {
-        db.ref(`arShooter/rooms/${myRoom}/players/${myFaceId}`).update({
-          status: "ready", opponentId: null, health: 100, updatedAt: Date.now()
-        });
-      }
-      opponentId = null;
-      opponentDescriptor = null;
-      enterLobby();
-    }
-
-    function escapeHTML(str) {
-      const div = document.createElement("div");
-      div.textContent = str || "";
-      return div.innerHTML;
-    }
+    // Init
+    renderQuiz();
   </script>
 </body>
 </html>
