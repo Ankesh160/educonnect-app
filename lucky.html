@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>AR Face Shooter // Cyber Tactical</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet">
+
+  <!-- Firebase Compat SDK v10.12.2 -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: #020617;
+      color: #f8fafc;
+      font-family: 'Inter', sans-serif;
+      min-height: 100dvh;
+      overflow-x: hidden;
+    }
+
+    .font-tactical {
+      font-family: 'Orbitron', monospace;
+    }
+
+    /* Tactical grid overlay */
+    .cyber-grid {
+      background-image:
+        linear-gradient(to right, rgba(6, 182, 212, 0.08) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(6, 182, 212, 0.08) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+
+    /* Scanning laser line */
+    @keyframes scanLine {
+      0% { top: 10%; opacity: 0.2; }
+      50% { top: 88%; opacity: 1; }
+      100% { top: 10%; opacity: 0.2; }
+    }
+    .animate-scan {
+      animation: scanLine 1.8s ease-in-out infinite;
+    }
+
+    /* Red damage flash */
+    @keyframes damageFlash {
+      0% { opacity: 0.75; }
+      100% { opacity: 0; }
+    }
+    .animate-damage {
+      animation: damageFlash 0.38s ease-out forwards;
+    }
+
+    /* Muzzle flash */
+    @keyframes muzzleFlash {
+      0% { opacity: 0.9; transform: scale(0.8); }
+      100% { opacity: 0; transform: scale(1.8); }
+    }
+    .animate-muzzle {
+      animation: muzzleFlash 0.16s ease-out forwards;
+    }
+
+    /* Hit marker pop */
+    @keyframes hitMarkerPop {
+      0% { opacity: 1; transform: translate(-50%, -50%) scale(0.6) rotate(45deg); }
+      60% { opacity: 1; transform: translate(-50%, -50%) scale(1.2) rotate(45deg); }
+      100% { opacity: 0; transform: translate(-50%, -50%) scale(1.4) rotate(45deg); }
+    }
+    .animate-hit-marker {
+      animation: hitMarkerPop 0.28s ease-out forwards;
+    }
+
+    /* Simulated camera fallback background */
+    .sim-arena-bg {
+      background:
+        radial-gradient(circle at 50% 35%, rgba(16, 185, 129, 0.18) 0%, rgba(2, 6, 23, 0.92) 60%),
+        linear-gradient(180deg, #0f172a 0%, #020617 100%);
+    }
+
+    .corner-bracket {
+      position: absolute;
+      width: 22px;
+      height: 22px;
+      border-color: #22d3ee;
+      border-style: solid;
+    }
+  </style>
+</head>
+<body class="cyber-grid flex flex-col">
+
+  <!-- Toast / Status Notification -->
+  <div id="toastBox" class="hidden fixed top-4 left-1/2 -translate-x-1/2 z-[100] bg-slate-900/95 border border-cyan-400/80 text-cyan-200 px-4 py-2 rounded-full text-xs font-semibold shadow-[0_0_20px_rgba(34,211,238,0.3)] whitespace-nowrap">
+  </div>
+
+  <!-- Incoming Connection Request Floating Alert Modal -->
+  <div id="requestModal" class="hidden fixed inset-0 z-[90] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-sm rounded-2xl bg-slate-900 border-2 border-cyan-400 p-5 shadow-[0_0_35px_rgba(34,211,238,0.35)] space-y-4">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-xl bg-cyan-500/20 border border-cyan-400 flex items-center justify-center text-2xl animate-pulse">
+          📡
+        </div>
+        <div>
+          <p class="font-tactical text-[10px] text-cyan-400 tracking-widest">INCOMING SIGNAL</p>
+          <h3 class="text-base font-bold text-white">Connect Request!</h3>
+        </div>
+      </div>
+
+      <p id="requestModalText" class="text-sm text-slate-200 bg-slate-950/70 border border-slate-800 rounded-xl p-3 leading-relaxed">
+        Player (FACE-XXXX) आपसे कनेक्ट करना चाहता है — Accept या Reject करें?
+      </p>
+
+      <div class="flex gap-3">
+        <button type="button" onclick="respondToRequest(false)"
+          class="flex-1 py-3 rounded-xl bg-rose-600/20 hover:bg-rose-600/40 border border-rose-500 text-rose-300 font-bold text-sm transition active:scale-95">
+          Reject ✕
+        </button>
+        <button type="button" onclick="respondToRequest(true)"
+          class="flex-1 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm shadow-[0_0_18px_rgba(16,185,129,0.45)] transition active:scale-95">
+          Accept ✓
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- SCREEN 1: SETUP & FACE ID REGISTRATION                                -->
+  <!-- ===================================================================== -->
+  <section id="screenSetup" class="flex-1 flex flex-col justify-center p-4 max-w-md w-full mx-auto space-y-5">
+    <!-- Header -->
+    <div class="text-center space-y-1.5">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/40 text-cyan-300 font-tactical text-[10px] tracking-widest">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+        TACTICAL AR COMBAT v1.0
+      </div>
+      <h1 class="font-tactical text-2xl sm:text-3xl font-black tracking-wide text-white">
+        FACE <span class="text-cyan-400">SHOOTER</span>
+      </h1>
+      <p class="text-xs text-slate-400">Apna Face ID scan karein aur real-life match connect karein</p>
+    </div>
+
+    <!-- Form Card -->
+    <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 space-y-4 shadow-xl">
+      <div class="space-y-3">
+        <div>
+          <label class="block text-[11px] font-semibold text-cyan-300 uppercase tracking-wider mb-1">
+            Player Name (आपका नाम)
+          </label>
+          <input id="inputPlayerName" type="text" maxlength="16" placeholder="e.g. Anku"
+            class="w-full bg-slate-950 border border-slate-700 focus:border-cyan-400 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-500 focus:outline-none transition" />
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-semibold text-cyan-300 uppercase tracking-wider mb-1">
+            Room Code (रूम कोड)
+          </label>
+          <input id="inputRoomCode" type="text" maxlength="10" value="AR160"
+            class="w-full bg-slate-950 border border-slate-700 focus:border-cyan-400 rounded-xl px-4 py-3 text-sm font-tactical uppercase tracking-widest text-emerald-400 focus:outline-none transition" />
+        </div>
+      </div>
+
+      <!-- Face Scan Preview Container -->
+      <div id="faceScanBox" class="hidden space-y-3 pt-1">
+        <div class="relative w-full aspect-square max-h-[260px] mx-auto rounded-2xl overflow-hidden bg-slate-950 border-2 border-cyan-500/70">
+          <video id="scanVideo" autoplay playsinline muted class="w-full h-full object-cover scale-x-[-1]"></video>
+
+          <!-- Tactical Reticle Overlay -->
+          <div class="absolute inset-0 pointer-events-none flex items-center justify-center">
+            <div class="relative w-44 h-52 rounded-3xl border-2 border-dashed border-cyan-400/80 shadow-[0_0_25px_rgba(34,211,238,0.25)_inset]">
+              <div class="corner-bracket -top-1 -left-1 border-t-4 border-l-4 rounded-tl-xl"></div>
+              <div class="corner-bracket -top-1 -right-1 border-t-4 border-r-4 rounded-tr-xl"></div>
+              <div class="corner-bracket -bottom-1 -left-1 border-b-4 border-l-4 rounded-bl-xl"></div>
+              <div class="corner-bracket -bottom-1 -right-1 border-b-4 border-r-4 rounded-br-xl"></div>
+              <!-- Laser line -->
+              <div class="animate-scan absolute left-2 right-2 h-0.5 bg-emerald-400 shadow-[0_0_10px_#34d399]"></div>
+            </div>
+          </div>
+
+          <div id="scanInstructionBadge" class="absolute bottom-3 left-1/2 -translate-x-1/2 bg-slate-950/85 border border-cyan-400 text-cyan-200 px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap">
+            Center me dekhein...
+          </div>
+        </div>
+
+        <!-- Progress Bar -->
+        <div class="space-y-1">
+          <div class="flex justify-between text-[11px] font-tactical">
+            <span class="text-slate-400">BIOMETRIC SCAN</span>
+            <span id="scanPercentText" class="text-emerald-400">0%</span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-950 rounded-full overflow-hidden border border-slate-800">
+            <div id="scanProgressBar" class="h-full w-0 bg-gradient-to-r from-cyan-400 to-emerald-400 transition-all duration-200"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Hidden canvas for Face ID thumbnail capture -->
+      <canvas id="captureCanvas" width="96" height="96" class="hidden"></canvas>
+
+      <button id="btnStartScan" type="button" onclick="startFaceScanFlow()"
+        class="w-full py-3.5 rounded-xl bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-slate-950 font-tactical font-extrabold text-xs sm:text-sm tracking-wider shadow-[0_0_24px_rgba(6,182,212,0.35)] active:scale-95 transition">
+        SCAN MY FACE &amp; GET FACE ID
+      </button>
+
+      <p id="setupStatusMsg" class="text-center text-[11px] text-slate-400">
+        Firebase Ready • Front Camera Required
+      </p>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- SCREEN 2: LOBBY & CONNECT REQUEST                                     -->
+  <!-- ===================================================================== -->
+  <section id="screenLobby" class="hidden flex-1 flex flex-col p-4 max-w-md w-full mx-auto space-y-4">
+    <!-- Top Bar -->
+    <div class="flex items-center justify-between">
+      <div>
+        <p class="font-tactical text-[10px] text-cyan-400 tracking-widest">ROOM LOBBY</p>
+        <h2 id="lobbyRoomTitle" class="font-tactical text-xl font-bold text-white">AR160</h2>
+      </div>
+      <button type="button" onclick="leaveLobbyToSetup()"
+        class="px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-300 text-xs font-semibold active:scale-95">
+        ← Exit
+      </button>
+    </div>
+
+    <!-- Player's Own Face ID Badge -->
+    <div class="bg-slate-900/90 border border-cyan-500/50 rounded-2xl p-3.5 flex items-center gap-3.5 shadow-[0_0_20px_rgba(6,182,212,0.12)]">
+      <img id="myFaceThumb" src="https://placehold.co/96x96/0f172a/22d3ee?text=FACE" alt="My Face ID"
+        class="w-14 h-14 rounded-xl object-cover border-2 border-cyan-400 shrink-0" />
+      <div class="flex-1 min-w-0">
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <p id="myLobbyName" class="text-sm font-bold text-white truncate">Player</p>
+        </div>
+        <p id="myLobbyFaceId" class="font-tactical text-xs text-cyan-400 mt-0.5">FACE-0000</p>
+        <p class="text-[11px] text-emerald-400 font-medium">HP: 100 • Ready to Connect</p>
+      </div>
+    </div>
+
+    <!-- Live Players List -->
+    <div class="flex-1 bg-slate-900/80 border border-slate-800 rounded-2xl p-4 flex flex-col space-y-3">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+        <span class="font-tactical text-[11px] text-slate-300 tracking-wider">OTHER PLAYERS IN ROOM</span>
+        <span id="onlineCountBadge" class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-bold">0 Online</span>
+      </div>
+
+      <div id="lobbyPlayersList" class="space-y-2.5 overflow-y-auto flex-1">
+        <div class="text-center py-8 text-slate-500 text-xs space-y-2">
+          <div class="text-3xl animate-pulse">📡</div>
+          <p>Doosre player ke join hone ka intezaar hai...</p>
+          <p class="text-[11px] text-slate-600">Same Room Code (<span id="waitingRoomCode" class="text-cyan-400 font-tactical">AR160</span>) se connect karein</p>
+        </div>
+      </div>
+    </div>
+
+    <div id="waitingRequestBanner" class="hidden bg-amber-500/15 border border-amber-400/60 text-amber-200 rounded-xl p-3 text-xs text-center font-semibold">
+      ⏳ Request bhej di gayi hai... opponent ke Accept karne ka intezaar!
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- SCREEN 3: FULLSCREEN AR CAMERA SHOOTER ARENA                          -->
+  <!-- ===================================================================== -->
+  <section id="screenArena" class="hidden fixed inset-0 z-50 bg-slate-950 overflow-hidden">
+    <!-- Rear Camera Feed (or Simulated Fallback) -->
+    <video id="arenaVideo" autoplay playsinline muted class="absolute inset-0 w-full h-full object-cover"></video>
+    <div id="arenaFallbackBg" class="hidden absolute inset-0 sim-arena-bg cyber-grid"></div>
+
+    <!-- Red Screen Flash on Receiving Damage -->
+    <div id="damageFlashOverlay" class="hidden pointer-events-none absolute inset-0 bg-rose-600 z-40"></div>
+
+    <!-- TOP HUD: Player's Own Health & Face ID -->
+    <div class="relative z-30 p-3 pt-4 flex items-start justify-between gap-2 bg-gradient-to-b from-slate-950/90 via-slate-950/50 to-transparent">
+      <div class="flex-1 max-w-[68%] bg-slate-950/75 border border-cyan-500/50 rounded-xl p-2.5 backdrop-blur-sm">
+        <div class="flex items-center justify-between text-[11px] mb-1">
+          <span id="hudMyFaceId" class="font-tactical text-cyan-400 font-bold">FACE-0000</span>
+          <span id="hudMyHpText" class="font-tactical font-bold text-emerald-400">100 HP</span>
+        </div>
+        <div class="w-full h-2.5 bg-slate-900 rounded-full overflow-hidden border border-slate-700">
+          <div id="hudMyHpBar" class="h-full w-full bg-gradient-to-r from-emerald-400 to-cyan-400 transition-all duration-200"></div>
+        </div>
+      </div>
+
+      <button type="button" onclick="exitArenaToLobby()"
+        class="px-3 py-2 rounded-xl bg-slate-950/80 border border-slate-700 text-slate-200 text-xs font-bold backdrop-blur-sm active:scale-95">
+        Exit
+      </button>
+    </div>
+
+    <!-- AR TARGET TRACKING BOX (Opponent Name, Face ID & Live HP Bar right above) -->
+    <div id="targetTracker" class="absolute z-20 pointer-events-none transition-all duration-75 ease-linear"
+      style="left: 50%; top: 42%; transform: translate(-50%, -50%);">
+
+      <!-- Opponent Info & Live Health Bar ABOVE Face -->
+      <div class="mb-2 bg-slate-950/85 border border-rose-500/70 rounded-xl px-3 py-1.5 min-w-[175px] backdrop-blur-sm shadow-[0_0_16px_rgba(244,63,94,0.3)]">
+        <div class="flex items-center justify-between gap-2 text-[10px] mb-1">
+          <span id="hudOppName" class="font-bold text-white truncate max-w-[90px]">Opponent</span>
+          <span id="hudOppFaceId" class="font-tactical text-rose-400">FACE-XXXX</span>
+        </div>
+        <div class="w-full h-2 bg-slate-900 rounded-full overflow-hidden border border-slate-700">
+          <div id="hudOppHpBar" class="h-full w-full bg-gradient-to-r from-rose-500 to-amber-400 transition-all duration-200"></div>
+        </div>
+        <div class="flex items-center justify-between mt-1">
+          <span class="font-tactical text-[8px] text-emerald-400 tracking-widest">TARGET LOCKED</span>
+          <span id="hudOppHpText" class="font-tactical text-[9px] text-white font-bold">100 HP</span>
+        </div>
+      </div>
+
+      <!-- Face/Head Targeting Brackets -->
+      <div id="targetReticleBox" class="relative w-36 h-40 mx-auto border border-emerald-400/40 rounded-2xl">
+        <div class="corner-bracket -top-0.5 -left-0.5 border-t-4 border-l-4 border-emerald-400 rounded-tl-xl"></div>
+        <div class="corner-bracket -top-0.5 -right-0.5 border-t-4 border-r-4 border-emerald-400 rounded-tr-xl"></div>
+        <div class="corner-bracket -bottom-0.5 -left-0.5 border-b-4 border-l-4 border-emerald-400 rounded-bl-xl"></div>
+        <div class="corner-bracket -bottom-0.5 -right-0.5 border-b-4 border-r-4 border-emerald-400 rounded-br-xl"></div>
+        <!-- Center Crosshair Dot -->
+        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full bg-rose-500 shadow-[0_0_8px_#f43f5e]"></div>
+        <!-- Hit Marker X -->
+        <div id="hitMarkerX" class="hidden absolute top-1/2 left-1/2 w-10 h-10 border-t-4 border-b-4 border-l-4 border-r-4 border-transparent">
+          <div class="absolute inset-x-0 top-1/2 -translate-y-1/2 h-1 bg-amber-300 shadow-[0_0_10px_#fcd34d]"></div>
+          <div class="absolute inset-y-0 left-1/2 -translate-x-1/2 w-1 bg-amber-300 shadow-[0_0_10px_#fcd34d]"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Muzzle Flash Visual -->
+    <div id="muzzleFlashEl" class="hidden pointer-events-none absolute bottom-28 left-1/2 -translate-x-1/2 w-36 h-36 rounded-full bg-amber-300/80 blur-xl z-20"></div>
+
+    <!-- Bottom Controls: Large FIRE Button -->
+    <div class="absolute bottom-0 inset-x-0 z-30 p-5 pb-7 bg-gradient-to-t from-slate-950/95 via-slate-950/60 to-transparent flex flex-col items-center gap-2">
+      <div id="arenaModeBadge" class="text-[10px] font-tactical text-cyan-300 tracking-widest bg-slate-950/70 px-3 py-1 rounded-full border border-cyan-500/30">
+        AIM &amp; FIRE • -20 HP / HIT
+      </div>
+
+      <button id="btnFire" type="button" onclick="handleFireShot()"
+        class="w-40 h-20 rounded-full bg-gradient-to-b from-rose-500 to-red-700 border-4 border-rose-300 text-white font-tactical font-black text-xl tracking-widest shadow-[0_0_30px_rgba(244,63,94,0.65)] active:scale-90 transition flex items-center justify-center gap-2">
+        <span>FIRE</span>
+      </button>
+    </div>
+
+    <!-- ELIMINATED Overlay (Player HP === 0) -->
+    <div id="eliminatedOverlay" class="hidden absolute inset-0 z-50 bg-rose-950/88 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center space-y-5">
+      <div class="text-6xl">💀</div>
+      <div class="space-y-1">
+        <h2 class="font-tactical text-3xl font-black text-rose-400 tracking-wider">ELIMINATED</h2>
+        <p class="font-tactical text-sm text-rose-200">HEALTH 0 • FIRE LOCKED</p>
+      </div>
+      <p class="text-xs text-rose-100/80 max-w-xs">Aap haar chuke hain! Opponent ne aapko eliminate kar diya.</p>
+      <button type="button" onclick="resetMatchHealth()"
+        class="px-7 py-3.5 rounded-xl bg-white text-slate-950 font-tactical font-bold text-xs tracking-wider shadow-xl active:scale-95 transition">
+        REMATCH / RESET HEALTH
+      </button>
+    </div>
+
+    <!-- VICTORY Overlay (Opponent HP === 0) -->
+    <div id="victoryOverlay" class="hidden absolute inset-0 z-50 bg-emerald-950/88 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center space-y-5">
+      <div class="text-6xl">🏆</div>
+      <div class="space-y-1">
+        <h2 class="font-tactical text-3xl font-black text-emerald-400 tracking-wider">VICTORY!</h2>
+        <p class="font-tactical text-sm text-emerald-200">TARGET ELIMINATED</p>
+      </div>
+      <p class="text-xs text-emerald-100/80 max-w-xs">Shabaash! Aapne opponent ki health 0 kar di.</p>
+      <button type="button" onclick="resetMatchHealth()"
+        class="px-7 py-3.5 rounded-xl bg-emerald-400 text-slate-950 font-tactical font-bold text-xs tracking-wider shadow-[0_0_24px_rgba(52,211,153,0.5)] active:scale-95 transition">
+        REMATCH / RESET HEALTH
+      </button>
+    </div>
+  </section>
+
+  <script>
+    /*************************************************************************
+     * 1. FIREBASE REALTIME DATABASE INIT (Provided URL)
+     *************************************************************************/
+    const firebaseConfig = {
+      databaseURL: "https://ananya-dbd02-default-rtdb.firebaseio.com/"
+    };
+
+    let db = null;
+    try {
+      firebase.initializeApp(firebaseConfig);
+      db = firebase.database();
+    } catch (err) {
+      console.error("Firebase init failed:", err);
+    }
+
+    /*************************************************************************
+     * 2. GLOBAL STATE & AUDIO ENGINE
+     *************************************************************************/
+    let myName = "";
+    let myRoom = "AR160";
+    let myFaceId = "";
+    let myThumbData = "";
+    let myHealth = 100;
+    let lastKnownHit = 0;
+
+    let opponentId = null;
+    let opponentName = "Opponent";
+    let opponentHealth = 100;
+
+    let incomingReq = null;
+    let scanStream = null;
+    let arenaStream = null;
+    let trackerInterval = null;
+
+    // Firebase Listener Refs for clean detach
+    let playersRef = null;
+    let requestRef = null;
+    let myPlayerRef = null;
+    let oppPlayerRef = null;
+
+    let audioCtx = null;
+    function playTacticalSound(type) {
+      try {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+        if (!audioCtx) return;
+
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        if (type === "fire") {
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(620, now);
+          osc.frequency.exponentialRampToValueAtTime(90, now + 0.14);
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+          osc.start(now);
+          osc.stop(now + 0.16);
+        } else if (type === "hit") {
+          osc.type = "square";
+          osc.frequency.setValueAtTime(180, now);
+          osc.frequency.exponentialRampToValueAtTime(60, now + 0.2);
+          gain.gain.setValueAtTime(0.22, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          osc.start(now);
+          osc.stop(now + 0.22);
+        } else if (type === "beep") {
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(880, now);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+          osc.start(now);
+          osc.stop(now + 0.08);
+        }
+      } catch (e) {}
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById("toastBox");
+      box.textContent = msg;
+      box.classList.remove("hidden");
+      clearTimeout(box._t);
+      box._t = setTimeout(() => box.classList.add("hidden"), 2800);
+    }
+
+    function stopStream(stream) {
+      if (stream) {
+        stream.getTracks().forEach(t => t.stop());
+      }
+    }
+
+    function showScreen(screenId) {
+      ["screenSetup", "screenLobby", "screenArena"].forEach(id => {
+        document.getElementById(id).classList.add("hidden");
+      });
+      document.getElementById(screenId).classList.remove("hidden");
+    }
+
+    /*************************************************************************
+     * 3. SCREEN 1: FACE SCAN & REGISTRATION
+     *************************************************************************/
+    async function startFaceScanFlow() {
+      const nameInput = document.getElementById("inputPlayerName").value.trim();
+      const roomInput = document.getElementById("inputRoomCode").value.trim().toUpperCase();
+
+      if (!nameInput) {
+        showToast("Pehle apna Name likhein!");
+        document.getElementById("inputPlayerName").focus();
+        return;
+      }
+
+      myName = nameInput;
+      myRoom = roomInput || "AR160";
+
+      const btn = document.getElementById("btnStartScan");
+      const scanBox = document.getElementById("faceScanBox");
+      const statusMsg = document.getElementById("setupStatusMsg");
+      const scanVideo = document.getElementById("scanVideo");
+
+      btn.disabled = true;
+      btn.classList.add("opacity-60");
+      scanBox.classList.remove("hidden");
+      statusMsg.textContent = "Front camera access ho raha hai...";
+
+      try {
+        scanStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "user", width: { ideal: 480 }, height: { ideal: 480 } },
+          audio: false
+        });
+        scanVideo.srcObject = scanStream;
+      } catch (err) {
+        statusMsg.textContent = "Camera unavailable — Simulated Face ID scan chal raha hai";
+      }
+
+      const steps = [
+        { pct: 20, label: "Center me dekhein..." },
+        { pct: 45, label: "Thoda Left ghumayein ←" },
+        { pct: 70, label: "Thoda Right ghumayein →" },
+        { pct: 90, label: "Up / Down check ↑↓" },
+        { pct: 100, label: "Face ID Verified! ✓" }
+      ];
+
+      let i = 0;
+      const bar = document.getElementById("scanProgressBar");
+      const pctText = document.getElementById("scanPercentText");
+      const badge = document.getElementById("scanInstructionBadge");
+
+      const interval = setInterval(() => {
+        const s = steps[i];
+        bar.style.width = s.pct + "%";
+        pctText.textContent = s.pct + "%";
+        badge.textContent = s.label;
+        playTacticalSound("beep");
+        i++;
+
+        if (i >= steps.length) {
+          clearInterval(interval);
+          captureFaceThumbnail(scanVideo);
+          completeRegistration();
+        }
+      }, 650);
+    }
+
+    function captureFaceThumbnail(videoEl) {
+      const canvas = document.getElementById("captureCanvas");
+      const ctx = canvas.getContext("2d");
+      if (videoEl && videoEl.readyState >= 2) {
+        ctx.save();
+        ctx.scale(-1, 1);
+        ctx.drawImage(videoEl, -96, 0, 96, 96);
+        ctx.restore();
+        myThumbData = canvas.toDataURL("image/jpeg", 0.6);
+      } else {
+        myThumbData = "https://placehold.co/96x96/0f172a/22d3ee?text=" + encodeURIComponent(myName.slice(0, 2).toUpperCase());
+      }
+      stopStream(scanStream);
+      scanStream = null;
+    }
+
+    function completeRegistration() {
+      const randomNum = Math.floor(1000 + Math.random() * 9000);
+      myFaceId = "FACE-" + randomNum;
+      myHealth = 100;
+
+      if (db) {
+        const pRef = db.ref(`arShooter/rooms/${myRoom}/players/${myFaceId}`);
+        pRef.set({
+          name: myName,
+          faceId: myFaceId,
+          health: 100,
+          status: "ready",
+          lastHit: 0,
+          updatedAt: Date.now()
+        }).then(() => {
+          pRef.onDisconnect().remove();
+          enterLobby();
+        }).catch(() => {
+          showToast("Firebase connect issue — Local mode");
+          enterLobby();
+        });
+      } else {
+        enterLobby();
+      }
+    }
+
+    /*************************************************************************
+     * 4. SCREEN 2: LOBBY & CONNECT REQUESTS
+     *************************************************************************/
+    function enterLobby() {
+      document.getElementById("lobbyRoomTitle").textContent = myRoom;
+      document.getElementById("waitingRoomCode").textContent = myRoom;
+      document.getElementById("myLobbyName").textContent = myName;
+      document.getElementById("myLobbyFaceId").textContent = myFaceId;
+      document.getElementById("myFaceThumb").src = myThumbData;
+      document.getElementById("waitingRequestBanner").classList.add("hidden");
+
+      const btn = document.getElementById("btnStartScan");
+      btn.disabled = false;
+      btn.classList.remove("opacity-60");
+
+      showScreen("screenLobby");
+      attachLobbyListeners();
+    }
+
+    function attachLobbyListeners() {
+      if (!db) return;
+      detachLobbyListeners();
+
+      playersRef = db.ref(`arShooter/rooms/${myRoom}/players`);
+      playersRef.on("value", (snap) => {
+        const players = snap.val() || {};
+        renderLobbyPlayers(players);
+      });
+
+      requestRef = db.ref(`arShooter/rooms/${myRoom}/requests/${myFaceId}`);
+      requestRef.on("value", (snap) => {
+        const req = snap.val();
+        if (!req) {
+          document.getElementById("requestModal").classList.add("hidden");
+          return;
+        }
+        if (req.status === "pending") {
+          incomingReq = req;
+          document.getElementById("requestModalText").textContent =
+            `${req.fromName} (${req.fromId}) आपसे कनेक्ट करना चाहता है — Accept या Reject करें?`;
+          document.getElementById("requestModal").classList.remove("hidden");
+          playTacticalSound("beep");
+        }
+      });
+
+      // Listen if my own player node gets linked into a match by opponent accepting
+      myPlayerRef = db.ref(`arShooter/rooms/${myRoom}/players/${myFaceId}`);
+      myPlayerRef.on("value", (snap) => {
+        const data = snap.val();
+        if (!data) return;
+
+        // Check if opponent accepted our challenge
+        if (data.status === "in_match" && data.opponentId && !document.getElementById("screenArena").classList.contains("hidden") === false) {
+          opponentId = data.opponentId;
+          opponentName = data.opponentName || "Opponent";
+          document.getElementById("waitingRequestBanner").classList.add("hidden");
+          enterArena();
+        }
+      });
+    }
+
+    function detachLobbyListeners() {
+      if (playersRef) { playersRef.off(); playersRef = null; }
+      if (requestRef) { requestRef.off(); requestRef = null; }
+    }
+
+    function renderLobbyPlayers(players) {
+      const listEl = document.getElementById("lobbyPlayersList");
+      const countBadge = document.getElementById("onlineCountBadge");
+      const others = Object.values(players).filter(p => p && p.faceId !== myFaceId);
+
+      countBadge.textContent = `${others.length} Online`;
+
+      if (others.length === 0) {
+        listEl.innerHTML = `
+          <div class="text-center py-8 text-slate-500 text-xs space-y-2">
+            <div class="text-3xl animate-pulse">📡</div>
+            <p>Doosre player ke join hone ka intezaar hai...</p>
+            <p class="text-[11px] text-slate-600">Same Room Code (<span class="text-cyan-400 font-tactical">${myRoom}</span>) se connect karein</p>
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = others.map(p => `
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <p class="text-sm font-bold text-white truncate">${escapeHTML(p.name)}</p>
+            <p class="font-tactical text-[10px] text-cyan-400">${escapeHTML(p.faceId)}</p>
+          </div>
+          <button type="button" onclick="sendConnectRequest('${escapeHTML(p.faceId)}', '${escapeHTML(p.name)}')"
+            class="px-3.5 py-2 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-tactical font-bold text-[10px] tracking-wider shrink-0 active:scale-95 transition">
+            Connect
+          </button>
+        </div>
+      `).join("");
+    }
+
+    function sendConnectRequest(targetId, targetName) {
+      if (!db) return;
+      playTacticalSound("beep");
+      db.ref(`arShooter/rooms/${myRoom}/requests/${targetId}`).set({
+        fromId: myFaceId,
+        fromName: myName,
+        status: "pending",
+        timestamp: Date.now()
+      }).then(() => {
+        document.getElementById("waitingRequestBanner").classList.remove("hidden");
+        showToast(`${targetName} ko request bheji gayi!`);
+      });
+    }
+
+    function respondToRequest(accepted) {
+      document.getElementById("requestModal").classList.add("hidden");
+      if (!incomingReq || !db) return;
+
+      const req = incomingReq;
+      incomingReq = null;
+
+      // Clear request node
+      db.ref(`arShooter/rooms/${myRoom}/requests/${myFaceId}`).remove();
+
+      if (accepted) {
+        opponentId = req.fromId;
+        opponentName = req.fromName;
+
+        // Link both players in Firebase
+        db.ref(`arShooter/rooms/${myRoom}/players/${myFaceId}`).update({
+          status: "in_match",
+          health: 100,
+          opponentId: req.fromId,
+          opponentName: req.fromName,
+          updatedAt: Date.now()
+        });
+        db.ref(`arShooter/rooms/${myRoom}/players/${req.fromId}`).update({
+          status: "in_match",
+          health: 100,
+          opponentId: myFaceId,
+          opponentName: myName,
+          updatedAt: Date.now()
+        });
+
+        enterArena();
+      } else {
+        showToast("Request reject kar di gayi.");
+      }
+    }
+
+    function leaveLobbyToSetup() {
+      detachLobbyListeners();
+      if (myPlayerRef) { myPlayerRef.off(); myPlayerRef = null; }
+      if (db && myFaceId) {
+        db.ref(`arShooter/rooms/${myRoom}/players/${myFaceId}`).remove();
+      }
+      showScreen("screenSetup");
+    }
+
+    /*************************************************************************
+     * 5. SCREEN 3: AR CAMERA SHOOTER ARENA
+     *************************************************************************/
+    async function enterArena() {
+      detachLobbyListeners();
+      showScreen("screenArena");
+
+      myHealth = 100;
+      opponentHealth = 100;
+      updateMyHealthUI();
+      updateOpponentHealthUI();
+
+      document.getElementById("hudMyFaceId").textContent = myFaceId;
+      document.getElementById("hudOppName").textContent = opponentName;
+      document.getElementById("hudOppFaceId").textContent = opponentId || "FACE-XXXX";
+      document.getElementById("eliminatedOverlay").classList.add("hidden");
+      document.getElementById("victoryOverlay").classList.add("hidden");
+      document.getElementById("btnFire").disabled = false;
+      document.getElementById("btnFire").classList.remove("opacity-40");
+
+      // Start rear camera with graceful fallback
+      const arenaVideo = document.getElementById("arenaVideo");
+      const fallbackBg = document.getElementById("arenaFallbackBg");
+      try {
+        arenaStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "environment" },
+          audio: false
+        });
+        arenaVideo.srcObject = arenaStream;
+        arenaVideo.classList.remove("hidden");
+        fallbackBg.classList.add("hidden");
+      } catch (err) {
+        arenaVideo.classList.add("hidden");
+        fallbackBg.classList.remove("hidden");
+      }
+
+      startTargetTracker(arenaVideo);
+      attachArenaListeners();
+    }
+
+    function attachArenaListeners() {
+      if (!db) return;
+
+      // Listen to my own health & hits
+      if (myPlayerRef) myPlayerRef.off();
+      myPlayerRef = db.ref(`arShooter/rooms/${myRoom}/players/${myFaceId}`);
+      myPlayerRef.on("value", (snap) => {
+        const data = snap.val();
+        if (!data) return;
+
+        const newHp = typeof data.health === "number" ? data.health : 100;
+        const hitTime = data.lastHit || 0;
+
+        if (hitTime > lastKnownHit && newHp < myHealth) {
+          triggerHitFeedback();
+        }
+        lastKnownHit = hitTime;
+        myHealth = newHp;
+        updateMyHealthUI();
+
+        if (myHealth <= 0) {
+          document.getElementById("btnFire").disabled = true;
+          document.getElementById("btnFire").classList.add("opacity-40");
+          document.getElementById("eliminatedOverlay").classList.remove("hidden");
+        } else {
+          document.getElementById("btnFire").disabled = false;
+          document.getElementById("btnFire").classList.remove("opacity-40");
+          document.getElementById("eliminatedOverlay").classList.add("hidden");
+        }
+      });
+
+      // Listen to opponent health
+      if (oppPlayerRef) oppPlayerRef.off();
+      if (opponentId) {
+        oppPlayerRef = db.ref(`arShooter/rooms/${myRoom}/players/${opponentId}`);
+        oppPlayerRef.on("value", (snap) => {
+          const data = snap.val();
+          if (!data) return;
+          opponentHealth = typeof data.health === "number" ? data.health : 100;
+          updateOpponentHealthUI();
+
+          if (opponentHealth <= 0) {
+            document.getElementById("victoryOverlay").classList.remove("hidden");
+          } else {
+            document.getElementById("victoryOverlay").classList.add("hidden");
+          }
+        });
+      }
+    }
+
+    function updateMyHealthUI() {
+      const clamped = Math.max(0, Math.min(100, myHealth));
+      document.getElementById("hudMyHpText").textContent = `${clamped} HP`;
+      document.getElementById("hudMyHpBar").style.width = `${clamped}%`;
+    }
+
+    function updateOpponentHealthUI() {
+      const clamped = Math.max(0, Math.min(100, opponentHealth));
+      document.getElementById("hudOppHpText").textContent = `${clamped} HP`;
+      document.getElementById("hudOppHpBar").style.width = `${clamped}%`;
+    }
+
+    function handleFireShot() {
+      if (myHealth <= 0 || opponentHealth <= 0 || !opponentId) return;
+
+      playTacticalSound("fire");
+
+      // Muzzle flash
+      const muzzle = document.getElementById("muzzleFlashEl");
+      muzzle.classList.remove("hidden", "animate-muzzle");
+      void muzzle.offsetWidth;
+      muzzle.classList.add("animate-muzzle");
+
+      // Hit marker X
+      const marker = document.getElementById("hitMarkerX");
+      marker.classList.remove("hidden", "animate-hit-marker");
+      void marker.offsetWidth;
+      marker.classList.add("animate-hit-marker");
+
+      // Send -20 HP damage to opponent in Firebase
+      if (db) {
+        const nextHp = Math.max(0, opponentHealth - 20);
+        db.ref(`arShooter/rooms/${myRoom}/players/${opponentId}`).update({
+          health: nextHp,
+          lastHit: Date.now()
+        });
+      }
+    }
+
+    function triggerHitFeedback() {
+      playTacticalSound("hit");
+      if (navigator.vibrate) {
+        navigator.vibrate([120, 40, 120]);
+      }
+      const flash = document.getElementById("damageFlashOverlay");
+      flash.classList.remove("hidden", "animate-damage");
+      void flash.offsetWidth;
+      flash.classList.add("animate-damage");
+    }
+
+    function resetMatchHealth() {
+      if (!db) return;
+      const now = Date.now();
+      db.ref(`arShooter/rooms/${myRoom}/players/${myFaceId}`).update({
+        health: 100,
+        lastHit: 0,
+        updatedAt: now
+      });
+      if (opponentId) {
+        db.ref(`arShooter/rooms/${myRoom}/players/${opponentId}`).update({
+          health: 100,
+          lastHit: 0,
+          updatedAt: now
+        });
+      }
+      showToast("Match Reset! Dono ki health 100 HP");
+    }
+
+    function startTargetTracker(videoEl) {
+      clearInterval(trackerInterval);
+      const tracker = document.getElementById("targetTracker");
+      const hasFaceDetector = "FaceDetector" in window;
+      let detector = null;
+      if (hasFaceDetector) {
+        try { detector = new FaceDetector({ fastMode: true, maxDetectedFaces: 1 }); } catch (e) {}
+      }
+
+      let t = 0;
+      trackerInterval = setInterval(async () => {
+        if (detector && videoEl && videoEl.readyState >= 2) {
+          try {
+            const faces = await detector.detect(videoEl);
+            if (faces.length > 0) {
+              const box = faces[0].boundingBox;
+              const cx = ((box.x + box.width / 2) / videoEl.videoWidth) * 100;
+              const cy = ((box.y + box.height / 2) / videoEl.videoHeight) * 100;
+              tracker.style.left = `${Math.max(20, Math.min(80, cx))}%`;
+              tracker.style.top = `${Math.max(22, Math.min(62, cy))}%`;
+              return;
+            }
+          } catch (e) {}
+        }
+        // Smooth intelligent fallback reticle in center-upper area
+        t += 0.08;
+        const fx = 50 + Math.sin(t) * 4;
+        const fy = 41 + Math.cos(t * 0.7) * 3;
+        tracker.style.left = `${fx}%`;
+        tracker.style.top = `${fy}%`;
+      }, 150);
+    }
+
+    function exitArenaToLobby() {
+      clearInterval(trackerInterval);
+      stopStream(arenaStream);
+      arenaStream = null;
+      if (oppPlayerRef) { oppPlayerRef.off(); oppPlayerRef = null; }
+      if (db && myFaceId) {
+        db.ref(`arShooter/rooms/${myRoom}/players/${myFaceId}`).update({
+          status: "ready",
+          opponentId: null,
+          health: 100
+        });
+      }
+      opponentId = null;
+      enterLobby();
+    }
+
+    function escapeHTML(str) {
+      const div = document.createElement("div");
+      div.textContent = str || "";
+      return div.innerHTML;
+    }
+  </script>
+</body>
+</html>
