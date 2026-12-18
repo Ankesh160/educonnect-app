@@ -1,0 +1,1518 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>समुद्री युद्ध | ऑनलाइन 2-प्लेयर Battleship</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Noto Sans Devanagari -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+Devanagari:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Firebase App & Realtime Database Compat SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+  <style>
+    :root {
+      --bg-deep: #061325;
+      --bg-card: rgba(10, 29, 54, 0.78);
+      --cyan: #00e5ff;
+      --hit-red: #ff3b5c;
+      --miss-slate: #4a6b8a;
+      --ready-green: #00e676;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: 'Noto Sans Devanagari', 'Inter', sans-serif;
+      color: #e6f4ff;
+      background:
+        radial-gradient(circle at 20% 10%, rgba(0, 229, 255, 0.14), transparent 36%),
+        radial-gradient(circle at 80% 85%, rgba(0, 230, 118, 0.10), transparent 40%),
+        linear-gradient(160deg, #040d1a 0%, #061325 45%, #081e38 100%);
+      overflow-x: hidden;
+    }
+
+    .glass-card {
+      background: var(--bg-card);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(0, 229, 255, 0.22);
+      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .neon-btn {
+      transition: transform 0.12s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+    }
+    .neon-btn:active:not(:disabled) {
+      transform: scale(0.96);
+    }
+    .neon-cyan {
+      background: linear-gradient(135deg, #00c4df, #00e5ff);
+      color: #031526;
+      box-shadow: 0 0 18px rgba(0, 229, 255, 0.4);
+    }
+    .neon-green {
+      background: linear-gradient(135deg, #00c853, #00e676);
+      color: #031b0e;
+      box-shadow: 0 0 18px rgba(0, 230, 118, 0.4);
+    }
+    .neon-red {
+      background: linear-gradient(135deg, #d50032, #ff3b5c);
+      color: #ffffff;
+      box-shadow: 0 0 18px rgba(255, 59, 92, 0.4);
+    }
+
+    /* Subtle radar sweep line */
+    .radar-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 9999px;
+      background: var(--ready-green);
+      box-shadow: 0 0 10px var(--ready-green);
+      animation: pulseDot 1.6s infinite ease-in-out;
+    }
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.35); opacity: 0.55; }
+    }
+
+    /* 10x10 Grid Styling */
+    .grid-wrapper {
+      display: grid;
+      grid-template-columns: 20px repeat(10, 1fr);
+      grid-template-rows: 20px repeat(10, 1fr);
+      gap: 2px;
+      width: 100%;
+      max-width: 390px;
+      aspect-ratio: 1 / 1;
+      margin: 0 auto;
+      user-select: none;
+      touch-action: manipulation;
+    }
+    .grid-label {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      font-weight: 700;
+      color: rgba(160, 215, 255, 0.72);
+    }
+    .cell {
+      position: relative;
+      border-radius: 5px;
+      background: rgba(11, 36, 66, 0.75);
+      border: 1px solid rgba(0, 229, 255, 0.16);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      transition: background 0.15s ease, transform 0.12s ease, border-color 0.15s ease;
+      cursor: pointer;
+    }
+    .cell:hover {
+      border-color: rgba(0, 229, 255, 0.55);
+      background: rgba(0, 229, 255, 0.12);
+    }
+    .cell.ship {
+      background: linear-gradient(135deg, #1b4f7a, #286a9e);
+      border-color: rgba(0, 229, 255, 0.75);
+      box-shadow: inset 0 0 8px rgba(0, 229, 255, 0.35);
+    }
+    .cell.preview-valid {
+      background: rgba(0, 230, 118, 0.38) !important;
+      border-color: #00e676 !important;
+    }
+    .cell.preview-invalid {
+      background: rgba(255, 59, 92, 0.45) !important;
+      border-color: #ff3b5c !important;
+    }
+    .cell.hit {
+      background: radial-gradient(circle, #ff6b81 0%, #d90429 100%) !important;
+      border-color: #ffb3c1 !important;
+      animation: hitPop 0.32s ease;
+    }
+    .cell.miss {
+      background: rgba(74, 107, 138, 0.55) !important;
+      border-color: rgba(148, 184, 218, 0.45) !important;
+      animation: missFade 0.28s ease;
+    }
+    .cell.sunk {
+      background: linear-gradient(135deg, #590016, #a40028) !important;
+      border-color: #ff3b5c !important;
+    }
+
+    @keyframes hitPop {
+      0% { transform: scale(0.75); }
+      60% { transform: scale(1.16); }
+      100% { transform: scale(1); }
+    }
+    @keyframes missFade {
+      0% { transform: scale(0.85); opacity: 0.4; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    /* Ship dock chip */
+    .ship-chip {
+      border: 1px solid rgba(0, 229, 255, 0.3);
+      background: rgba(12, 39, 71, 0.85);
+      transition: all 0.15s ease;
+      cursor: grab;
+    }
+    .ship-chip.selected {
+      border-color: #00e5ff;
+      background: rgba(0, 229, 255, 0.2);
+      box-shadow: 0 0 12px rgba(0, 229, 255, 0.35);
+    }
+    .ship-chip.placed {
+      opacity: 0.42;
+      border-color: rgba(0, 230, 118, 0.5);
+    }
+
+    .viz-canvas {
+      width: 100%;
+      height: 36px;
+      border-radius: 8px;
+      background: rgba(3, 12, 24, 0.85);
+      border: 1px solid rgba(0, 229, 255, 0.2);
+    }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      z-index: 90;
+      transition: transform 0.28s ease, opacity 0.28s ease;
+      opacity: 0;
+      pointer-events: none;
+    }
+    #toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+  </style>
+</head>
+<body class="p-3 sm:p-5">
+
+  <!-- Hidden audio element for remote WebRTC voice stream -->
+  <audio id="remoteAudio" autoplay playsinline></audio>
+
+  <div class="max-w-5xl mx-auto space-y-4">
+
+    <!-- Top Header -->
+    <header class="glass-card rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-cyan-400/20 border border-cyan-400/40 flex items-center justify-center text-2xl">
+          🚢
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-extrabold tracking-wide text-cyan-300 leading-tight">
+            समुद्री युद्ध (Battleship)
+          </h1>
+          <p class="text-xs text-sky-200/70" id="headerSub">ऑनलाइन 2-प्लेयर नेवल बैटल</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <span id="playerBadge" class="hidden text-xs sm:text-sm font-semibold px-3 py-1.5 rounded-full bg-cyan-500/15 border border-cyan-400/30 text-cyan-200"></span>
+        <button id="sfxToggleBtn" onclick="toggleSfx()" class="neon-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-800/90 border border-cyan-400/30 text-cyan-200">
+          🔊 SFX चालू
+        </button>
+      </div>
+    </header>
+
+    <!-- Live Voice Chat / Mic Bar (Shown during Setup & Battle) -->
+    <section id="voiceBar" class="hidden glass-card rounded-2xl p-3 sm:p-4">
+      <div class="flex flex-col md:flex-row md:items-center gap-3">
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="micToggleBtn" onclick="toggleMic()" class="neon-btn neon-cyan px-4 py-2.5 rounded-xl font-bold text-sm flex items-center gap-2 whitespace-nowrap">
+            🎤 माइक ऑन करें
+          </button>
+          <span id="rtcStatus" class="text-xs text-sky-200/75 font-medium">माइक बंद है</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 flex-1">
+          <!-- Outgoing (Local) Visualizer -->
+          <div class="space-y-1">
+            <div class="flex items-center justify-between text-[11px] font-semibold">
+              <span class="text-cyan-300">आपकी आवाज (Outgoing)</span>
+              <span id="localLevelText" class="text-sky-300/70">0%</span>
+            </div>
+            <canvas id="localViz" class="viz-canvas" width="280" height="36"></canvas>
+          </div>
+          <!-- Incoming (Remote) Visualizer -->
+          <div class="space-y-1">
+            <div class="flex items-center justify-between text-[11px] font-semibold">
+              <span class="text-emerald-300">दोस्त की आवाज (Incoming)</span>
+              <span id="remoteLevelText" class="text-emerald-300/70">0%</span>
+            </div>
+            <canvas id="remoteViz" class="viz-canvas" width="280" height="36"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 1: LOGIN & LOBBY -->
+    <main id="lobbyScreen" class="space-y-4">
+      <!-- Name Input Card -->
+      <div id="loginCard" class="glass-card rounded-2xl p-6 max-w-md mx-auto text-center space-y-4">
+        <div class="text-5xl">⚓</div>
+        <h2 class="text-xl font-extrabold text-white">अपना नाम लिखें और खेलें</h2>
+        <p class="text-sm text-sky-200/75">
+          ऑनलाइन आने के बाद अपने दोस्त के नाम के आगे <strong>Join</strong> दबाएँ।
+        </p>
+        <input
+          id="nameInput"
+          type="text"
+          maxlength="20"
+          placeholder="आपका नाम (जैसे: राहुल)"
+          class="w-full px-4 py-3 rounded-xl bg-slate-900/80 border border-cyan-400/40 text-white placeholder-sky-300/40 focus:outline-none focus:border-cyan-300 text-center font-semibold text-base"
+        />
+        <button id="goOnlineBtn" onclick="goOnline()" class="neon-btn neon-cyan w-full py-3 rounded-xl font-extrabold text-base">
+          ऑनलाइन आएं (Go Online)
+        </button>
+      </div>
+
+      <!-- Online Players List Card -->
+      <div id="playersCard" class="hidden glass-card rounded-2xl p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="radar-dot"></span>
+            <h2 class="text-lg font-bold text-white">ऑनलाइन खिलाड़ी (Online Players)</h2>
+          </div>
+          <span id="onlineCount" class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+            0 ऑनलाइन
+          </span>
+        </div>
+
+        <div id="playersList" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <!-- Populated dynamically from Firebase -->
+        </div>
+
+        <div id="noPlayersMsg" class="hidden text-center py-8 text-sky-200/65 text-sm">
+          अभी कोई और खिलाड़ी ऑनलाइन नहीं है। इस पेज का लिंक अपने दोस्त को भेजें!
+        </div>
+
+        <div class="flex justify-end">
+          <button onclick="leaveLobby()" class="text-xs text-rose-300 hover:text-rose-200 font-semibold px-3 py-1.5 rounded-lg border border-rose-400/30 bg-rose-500/10">
+            लॉबी छोड़ें (Go Offline)
+          </button>
+        </div>
+      </div>
+    </main>
+
+    <!-- SCREEN 2: SHIP SETUP PHASE -->
+    <section id="setupScreen" class="hidden glass-card rounded-2xl p-4 sm:p-5 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-lg sm:text-xl font-extrabold text-cyan-300">अपनी शिप्स छुपाएं (Setup Phase)</h2>
+          <p class="text-xs sm:text-sm text-sky-200/80" id="setupStatusText">
+            शिप को ड्रैग एंड ड्रॉप करें या चुनकर ग्रिड पर टैप करें।
+          </p>
+        </div>
+        <div class="text-xs font-bold px-3 py-1.5 rounded-full bg-sky-500/15 border border-sky-400/30 text-sky-200">
+          विरोधी: <span id="setupOpponentName" class="text-cyan-300">—</span>
+        </div>
+      </div>
+
+      <!-- Waiting Banner when I submitted but opponent hasn't -->
+      <div id="waitingOpponentBanner" class="hidden rounded-xl p-3 bg-amber-500/15 border border-amber-400/40 text-amber-200 text-sm font-bold text-center">
+        ⏳ दूसरा खिलाड़ी अभी शिप छुपा रहा है — अभी नहीं छुपाया गया है! कृपया इंतज़ार करें...
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <!-- Ship Dock & Controls -->
+        <div class="lg:col-span-5 space-y-3">
+          <div class="flex flex-wrap gap-2">
+            <button id="rotateBtn" onclick="toggleOrientation()" class="neon-btn flex-1 px-3 py-2.5 rounded-xl font-bold text-xs sm:text-sm bg-slate-800 border border-cyan-400/40 text-cyan-200">
+              🔄 घुमाएं: आड़ा (Horizontal)
+            </button>
+            <button id="autoPlaceBtn" onclick="autoPlaceShips()" class="neon-btn flex-1 px-3 py-2.5 rounded-xl font-bold text-xs sm:text-sm bg-indigo-600/80 border border-indigo-400/50 text-white">
+              🎲 ऑटो सेट (Random)
+            </button>
+            <button id="resetBoardBtn" onclick="resetSetupBoard()" class="neon-btn px-3 py-2.5 rounded-xl font-bold text-xs sm:text-sm bg-rose-600/30 border border-rose-400/40 text-rose-200">
+              🗑️ रीसेट
+            </button>
+          </div>
+
+          <div class="space-y-2" id="shipDock">
+            <!-- Rendered by JS -->
+          </div>
+
+          <button id="submitSetupBtn" onclick="submitShips()" disabled class="neon-btn neon-green w-full py-3 rounded-xl font-extrabold text-base disabled:opacity-40 disabled:cursor-not-allowed">
+            ✅ तैयार / सबमिट करें (Submit)
+          </button>
+        </div>
+
+        <!-- 10x10 Setup Grid -->
+        <div class="lg:col-span-7">
+          <div id="setupGrid" class="grid-wrapper"></div>
+          <p class="text-[11px] text-center text-sky-300/65 mt-2">
+            नियम: कोई भी दो शिप एक-दूसरे से टकरानी नहीं चाहिए और ग्रिड से बाहर नहीं जानी चाहिए।
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 3: BATTLE PHASE -->
+    <section id="battleScreen" class="hidden space-y-4">
+      <!-- Turn & Score Banner -->
+      <div class="glass-card rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div id="turnBanner" class="text-center sm:text-left">
+          <div id="turnTitle" class="text-lg sm:text-xl font-extrabold text-cyan-300">आपकी बारी है! फायर करें</div>
+          <div id="lastEventText" class="text-xs sm:text-sm text-sky-200/80">दुश्मन के ग्रिड पर क्लिक करके निशाना लगाएं।</div>
+        </div>
+
+        <div class="flex items-center gap-3 text-xs sm:text-sm font-bold">
+          <div class="px-3 py-2 rounded-xl bg-emerald-500/15 border border-emerald-400/30 text-emerald-300">
+            आपकी शिप्स: <span id="myShipsLeft">5</span>/5
+          </div>
+          <div class="px-3 py-2 rounded-xl bg-rose-500/15 border border-rose-400/30 text-rose-300">
+            दुश्मन की शिप्स: <span id="enemyShipsLeft">5</span>/5
+          </div>
+        </div>
+      </div>
+
+      <!-- Two Grids Side by Side -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <!-- Opponent Grid (Target) -->
+        <div class="glass-card rounded-2xl p-4 space-y-2">
+          <div class="flex items-center justify-between">
+            <h3 class="font-extrabold text-rose-300 text-sm sm:text-base">🎯 दुश्मन का इलाका (Opponent's Grid)</h3>
+            <span class="text-[11px] font-semibold text-sky-200/70" id="battleOpponentName">दुश्मन</span>
+          </div>
+          <div id="enemyGrid" class="grid-wrapper"></div>
+        </div>
+
+        <!-- My Fleet Grid -->
+        <div class="glass-card rounded-2xl p-4 space-y-2">
+          <div class="flex items-center justify-between">
+            <h3 class="font-extrabold text-cyan-300 text-sm sm:text-base">🛡️ आपका बेड़ा (My Fleet)</h3>
+            <span class="text-[11px] font-semibold text-sky-200/70">आप</span>
+          </div>
+          <div id="myGrid" class="grid-wrapper"></div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- INVITE MODAL -->
+  <div id="inviteModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-card rounded-2xl p-6 max-w-sm w-full text-center space-y-4 border-cyan-400/50">
+      <div class="text-5xl">⚔️</div>
+      <h3 class="text-xl font-extrabold text-white">खेल का आमंत्रण!</h3>
+      <p id="inviteModalText" class="text-sm text-sky-200">
+        किसी खिलाड़ी ने आपको खेलने के लिए रिक्वेस्ट भेजी है!
+      </p>
+      <div class="flex gap-3">
+        <button onclick="respondInvite(true)" class="neon-btn neon-green flex-1 py-2.5 rounded-xl font-extrabold">
+          Accept (स्वीकार करें)
+        </button>
+        <button onclick="respondInvite(false)" class="neon-btn neon-red flex-1 py-2.5 rounded-xl font-extrabold">
+          Decline (मना करें)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GAME OVER / WINNER MODAL -->
+  <div id="gameOverModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-card rounded-2xl p-7 max-w-sm w-full text-center space-y-4">
+      <div id="gameOverEmoji" class="text-6xl">🏆</div>
+      <h3 id="gameOverTitle" class="text-2xl font-extrabold text-cyan-300">आप जीत गए!</h3>
+      <p id="gameOverSub" class="text-sm text-sky-200/85">आपने दुश्मन की सभी 5 शिप्स डुबो दीं।</p>
+      <div class="flex flex-col gap-2.5">
+        <button onclick="requestRematch()" class="neon-btn neon-cyan w-full py-3 rounded-xl font-extrabold">
+          🔄 फिर से खेलें (Rematch)
+        </button>
+        <button onclick="returnToLobby()" class="neon-btn w-full py-2.5 rounded-xl font-bold bg-slate-800 border border-cyan-400/30 text-sky-200">
+          🏠 लॉबी में जाएं (Lobby)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="px-5 py-2.5 rounded-xl glass-card text-sm font-bold text-white border-cyan-400/40 shadow-xl"></div>
+
+  <script>
+    /*************************************************************************
+     * 1. FIREBASE CONFIGURATION & INITIALIZATION
+     *************************************************************************/
+    const firebaseConfig = {
+      databaseURL: "https://ananya-dbd02-default-rtdb.firebaseio.com/"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    /*************************************************************************
+     * 2. CONSTANTS & GAME STATE
+     *************************************************************************/
+    const GRID_SIZE = 10;
+    const COL_LABELS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J'];
+    const SHIPS_DEF = [
+      { id: 'carrier',    name: 'Carrier',    label: 'एयरक्राफ्ट कैरियर', size: 5 },
+      { id: 'battleship', name: 'Battleship', label: 'बैटलशिप',          size: 4 },
+      { id: 'cruiser',    name: 'Cruiser',    label: 'क्रूज़र',           size: 3 },
+      { id: 'submarine',  name: 'Submarine',  label: 'सबमरीन',           size: 3 },
+      { id: 'destroyer',  name: 'Destroyer',  label: 'डिस्ट्रॉयर',        size: 2 }
+    ];
+    const TOTAL_SHIP_CELLS = SHIPS_DEF.reduce((acc, s) => acc + s.size, 0); // 17
+
+    let myId = localStorage.getItem('battleship_pid') || ('p_' + Math.random().toString(36).slice(2, 10));
+    localStorage.setItem('battleship_pid', myId);
+    let myName = '';
+    let heartbeatTimer = null;
+
+    let currentInvite = null;
+    let currentGameId = null;
+    let opponentId = null;
+    let opponentName = '';
+    let gameRef = null;
+    let gameListeners = [];
+
+    // Setup state
+    let orientation = 'H'; // 'H' or 'V'
+    let selectedShipId = 'carrier';
+    let placedShips = {}; // { shipId: { id, size, row, col, orientation, cells: ['r_c', ...] } }
+    let draggingShipId = null;
+    let setupSubmitted = false;
+
+    // Battle state
+    let myBoardMap = {};      // 'r_c' -> shipId
+    let enemyBoardMap = {};   // 'r_c' -> shipId
+    let enemyShipsObj = {};   // shipId -> { cells: [...] }
+    let myShipsObj = {};
+    let myShots = {};         // 'r_c' -> 'hit'|'miss'
+    let enemyShots = {};      // 'r_c' -> 'hit'|'miss'
+    let currentTurn = null;
+    let gameFinished = false;
+    let announcedSunkEnemy = new Set();
+    let announcedSunkMine = new Set();
+
+    // Audio SFX state
+    let sfxEnabled = true;
+    let audioCtx = null;
+
+    // WebRTC Voice Chat state
+    let micActive = false;
+    let localStream = null;
+    let peerConnection = null;
+    let localAnalyser = null;
+    let remoteAnalyser = null;
+    let vizRafId = null;
+    let rtcRef = null;
+    let rtcUnsubs = [];
+    let isInitiator = false;
+    let pendingCandidates = [];
+
+    /*************************************************************************
+     * 3. UTILITY FUNCTIONS (UI, TOAST, SCREENS)
+     *************************************************************************/
+    let toastTimer = null;
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
+    }
+
+    function showScreen(screenId) {
+      ['lobbyScreen', 'setupScreen', 'battleScreen'].forEach(id => {
+        document.getElementById(id).classList.toggle('hidden', id !== screenId);
+      });
+      const showVoice = (screenId === 'setupScreen' || screenId === 'battleScreen');
+      document.getElementById('voiceBar').classList.toggle('hidden', !showVoice);
+    }
+
+    function keyRC(r, c) {
+      return `${r}_${c}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    /*************************************************************************
+     * 4. WEB AUDIO API PROCEDURAL SOUND EFFECTS
+     *************************************************************************/
+    function ensureAudioCtx() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function toggleSfx() {
+      sfxEnabled = !sfxEnabled;
+      document.getElementById('sfxToggleBtn').textContent = sfxEnabled ? '🔊 SFX चालू' : '🔇 SFX बंद';
+      if (sfxEnabled) playSound('click');
+    }
+
+    function playSound(type) {
+      if (!sfxEnabled) return;
+      const ctx = ensureAudioCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+
+      if (type === 'click') {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(620, now);
+        osc.frequency.exponentialRampToValueAtTime(300, now + 0.06);
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(now); osc.stop(now + 0.07);
+      } else if (type === 'place') {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(180, now);
+        osc.frequency.exponentialRampToValueAtTime(90, now + 0.12);
+        gain.gain.setValueAtTime(0.22, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(now); osc.stop(now + 0.15);
+      } else if (type === 'fire') {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(240, now);
+        osc.frequency.exponentialRampToValueAtTime(45, now + 0.22);
+        gain.gain.setValueAtTime(0.24, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(now); osc.stop(now + 0.25);
+      } else if (type === 'hit') {
+        // Explosion noise burst
+        const bufferSize = ctx.sampleRate * 0.4;
+        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.12));
+        const noise = ctx.createBufferSource();
+        noise.buffer = buffer;
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(950, now);
+        filter.frequency.exponentialRampToValueAtTime(120, now + 0.38);
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.45, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+        noise.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
+        noise.start(now);
+      } else if (type === 'miss') {
+        // Water splash
+        const bufferSize = ctx.sampleRate * 0.28;
+        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.08));
+        const noise = ctx.createBufferSource();
+        noise.buffer = buffer;
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(1200, now);
+        filter.frequency.exponentialRampToValueAtTime(400, now + 0.25);
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.22, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+        noise.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
+        noise.start(now);
+      } else if (type === 'sunk') {
+        [440, 350, 260].forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(freq, now + i * 0.12);
+          gain.gain.setValueAtTime(0.12, now + i * 0.12);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.12 + 0.14);
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.start(now + i * 0.12); osc.stop(now + i * 0.12 + 0.15);
+        });
+      } else if (type === 'victory') {
+        [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now + i * 0.14);
+          gain.gain.setValueAtTime(0.2, now + i * 0.14);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.14 + 0.3);
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.start(now + i * 0.14); osc.stop(now + i * 0.14 + 0.32);
+        });
+      }
+    }
+
+    /*************************************************************************
+     * 5. ONLINE LOBBY & PRESENCE
+     *************************************************************************/
+    function goOnline() {
+      const input = document.getElementById('nameInput');
+      const name = input.value.trim();
+      if (!name) {
+        showToast('कृपया पहले अपना नाम लिखें!');
+        input.focus();
+        return;
+      }
+      playSound('click');
+      myName = name;
+      document.getElementById('playerBadge').textContent = `👤 ${myName}`;
+      document.getElementById('playerBadge').classList.remove('hidden');
+      document.getElementById('loginCard').classList.add('hidden');
+      document.getElementById('playersCard').classList.remove('hidden');
+
+      const playerRef = db.ref(`players/${myId}`);
+      playerRef.set({
+        name: myName,
+        online: true,
+        status: 'available',
+        lastSeen: firebase.database.ServerValue.TIMESTAMP
+      });
+      playerRef.onDisconnect().remove();
+
+      clearInterval(heartbeatTimer);
+      heartbeatTimer = setInterval(() => {
+        if (!myName) return;
+        db.ref(`players/${myId}/lastSeen`).set(firebase.database.ServerValue.TIMESTAMP);
+      }, 20000);
+
+      listenOnlinePlayers();
+      listenInvites();
+    }
+
+    function leaveLobby() {
+      playSound('click');
+      clearInterval(heartbeatTimer);
+      db.ref(`players/${myId}`).remove();
+      db.ref(`invites/${myId}`).remove();
+      myName = '';
+      document.getElementById('playerBadge').classList.add('hidden');
+      document.getElementById('playersCard').classList.add('hidden');
+      document.getElementById('loginCard').classList.remove('hidden');
+    }
+
+    function listenOnlinePlayers() {
+      db.ref('players').off();
+      db.ref('players').on('value', snap => {
+        const data = snap.val() || {};
+        const listEl = document.getElementById('playersList');
+        const noMsg = document.getElementById('noPlayersMsg');
+        const now = Date.now();
+        listEl.innerHTML = '';
+
+        const others = Object.entries(data).filter(([id, p]) => {
+          if (id === myId || !p || !p.online) return false;
+          if (p.lastSeen && now - p.lastSeen > 120000) return false;
+          return true;
+        });
+
+        document.getElementById('onlineCount').textContent = `${others.length} ऑनलाइन`;
+        if (others.length === 0) {
+          noMsg.classList.remove('hidden');
+          return;
+        }
+        noMsg.classList.add('hidden');
+
+        others.forEach(([id, p]) => {
+          const isBusy = p.status === 'playing';
+          const card = document.createElement('div');
+          card.className = 'flex items-center justify-between gap-2 p-3.5 rounded-xl bg-slate-900/75 border border-cyan-400/25';
+          card.innerHTML = `
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-9 h-9 rounded-full bg-cyan-500/20 border border-cyan-400/35 flex items-center justify-center font-bold text-cyan-200 shrink-0">
+                ${escapeHtml(p.name.charAt(0).toUpperCase())}
+              </div>
+              <div class="min-w-0">
+                <div class="font-bold text-sm text-white truncate">${escapeHtml(p.name)}</div>
+                <div class="text-[11px] ${isBusy ? 'text-amber-300' : 'text-emerald-300'} font-semibold">
+                  ${isBusy ? '⚔️ मैच में व्यस्त' : '● खेलने के लिए तैयार'}
+                </div>
+              </div>
+            </div>
+            <button
+              ${isBusy ? 'disabled' : ''}
+              class="neon-btn neon-cyan px-3.5 py-2 rounded-xl text-xs font-extrabold shrink-0 disabled:opacity-35 disabled:cursor-not-allowed"
+            >
+              Join (जॉइन करें)
+            </button>
+          `;
+          if (!isBusy) {
+            card.querySelector('button').onclick = () => sendInvite(id, p.name);
+          }
+          listEl.appendChild(card);
+        });
+      });
+    }
+
+    function sendInvite(targetId, targetName) {
+      playSound('click');
+      const gameId = 'g_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+      db.ref(`invites/${targetId}`).set({
+        fromId: myId,
+        fromName: myName,
+        gameId: gameId,
+        timestamp: firebase.database.ServerValue.TIMESTAMP
+      });
+      showToast(`${targetName} को रिक्वेस्ट भेज दी गई है...`);
+
+      // Wait for target to create the game room on Accept
+      const roomRef = db.ref(`games/${gameId}`);
+      const onRoom = snap => {
+        const g = snap.val();
+        if (g && g.status === 'setup') {
+          roomRef.off('value', onRoom);
+          enterGame(gameId, targetId, targetName, true);
+        }
+      };
+      roomRef.on('value', onRoom);
+    }
+
+    function listenInvites() {
+      db.ref(`invites/${myId}`).off();
+      db.ref(`invites/${myId}`).on('value', snap => {
+        const inv = snap.val();
+        if (!inv) {
+          document.getElementById('inviteModal').classList.add('hidden');
+          currentInvite = null;
+          return;
+        }
+        if (currentGameId) return; // already playing
+        currentInvite = inv;
+        playSound('click');
+        document.getElementById('inviteModalText').textContent =
+          `${inv.fromName} ने आपको खेलने के लिए रिक्वेस्ट भेजी है!`;
+        document.getElementById('inviteModal').classList.remove('hidden');
+      });
+    }
+
+    function respondInvite(accept) {
+      playSound('click');
+      document.getElementById('inviteModal').classList.add('hidden');
+      if (!currentInvite) return;
+      const inv = currentInvite;
+      currentInvite = null;
+      db.ref(`invites/${myId}`).remove();
+
+      if (!accept) {
+        showToast('आपने रिक्वेस्ट मना कर दी।');
+        return;
+      }
+
+      const gameData = {
+        status: 'setup',
+        players: {
+          [inv.fromId]: inv.fromName,
+          [myId]: myName
+        },
+        turn: inv.fromId,
+        ready: {
+          [inv.fromId]: false,
+          [myId]: false
+        },
+        createdAt: firebase.database.ServerValue.TIMESTAMP
+      };
+      db.ref(`games/${inv.gameId}`).set(gameData).then(() => {
+        enterGame(inv.gameId, inv.fromId, inv.fromName, false);
+      });
+    }
+
+    /*************************************************************************
+     * 6. ENTER GAME & FIREBASE GAME ROOM SYNC
+     *************************************************************************/
+    function enterGame(gameId, oppId, oppName, initiator) {
+      cleanupGameListeners();
+      currentGameId = gameId;
+      opponentId = oppId;
+      opponentName = oppName;
+      isInitiator = initiator;
+      setupSubmitted = false;
+      gameFinished = false;
+      placedShips = {};
+      myShots = {};
+      enemyShots = {};
+      myBoardMap = {};
+      enemyBoardMap = {};
+      enemyShipsObj = {};
+      myShipsObj = {};
+      announcedSunkEnemy = new Set();
+      announcedSunkMine = new Set();
+      selectedShipId = 'carrier';
+
+      db.ref(`players/${myId}/status`).set('playing');
+      document.getElementById('setupOpponentName').textContent = opponentName;
+      document.getElementById('battleOpponentName').textContent = opponentName;
+      document.getElementById('waitingOpponentBanner').classList.add('hidden');
+      document.getElementById('submitSetupBtn').disabled = true;
+      document.getElementById('submitSetupBtn').textContent = '✅ तैयार / सबमिट करें (Submit)';
+
+      showScreen('setupScreen');
+      renderShipDock();
+      renderSetupGrid();
+
+      gameRef = db.ref(`games/${currentGameId}`);
+      const onGame = snap => {
+        const g = snap.val();
+        if (!g) return;
+
+        // Check opponent board & battle start
+        if (g.status === 'setup' && g.ready && g.ready[myId] && g.ready[opponentId]) {
+          if (isInitiator) {
+            gameRef.update({ status: 'battle', turn: myId });
+          }
+        }
+
+        if (g.status === 'battle' || g.status === 'finished') {
+          if (!document.getElementById('battleScreen').classList.contains('hidden') === false) {
+            // Load boards
+            const myB = (g.boards && g.boards[myId]) || {};
+            const oppB = (g.boards && g.boards[opponentId]) || {};
+            myShipsObj = myB;
+            enemyShipsObj = oppB;
+            myBoardMap = buildBoardMap(myB);
+            enemyBoardMap = buildBoardMap(oppB);
+            showScreen('battleScreen');
+          }
+
+          currentTurn = g.turn;
+          myShots = (g.shots && g.shots[myId]) || {};
+          enemyShots = (g.shots && g.shots[opponentId]) || {};
+          updateBattleUI(g);
+        }
+      };
+      gameRef.on('value', onGame);
+      gameListeners.push({ ref: gameRef, event: 'value', fn: onGame });
+
+      // Prepare WebRTC signaling listener for live voice
+      setupRtcSignaling();
+    }
+
+    function cleanupGameListeners() {
+      gameListeners.forEach(({ ref, event, fn }) => ref.off(event, fn));
+      gameListeners = [];
+    }
+
+    function buildBoardMap(shipsObj) {
+      const map = {};
+      Object.values(shipsObj || {}).forEach(ship => {
+        (ship.cells || []).forEach(c => { map[c] = ship.id; });
+      });
+      return map;
+    }
+
+    /*************************************************************************
+     * 7. SHIP SETUP PHASE (DRAG & DROP + TAP TO PLACE + ROTATE + RANDOM)
+     *************************************************************************/
+    function toggleOrientation() {
+      playSound('click');
+      orientation = orientation === 'H' ? 'V' : 'H';
+      document.getElementById('rotateBtn').textContent =
+        orientation === 'H' ? '🔄 घुमाएं: आड़ा (Horizontal)' : '🔄 घुमाएं: खड़ा (Vertical)';
+    }
+
+    function renderShipDock() {
+      const dock = document.getElementById('shipDock');
+      dock.innerHTML = '';
+      SHIPS_DEF.forEach(s => {
+        const isPlaced = !!placedShips[s.id];
+        const isSel = selectedShipId === s.id;
+        const div = document.createElement('div');
+        div.draggable = !setupSubmitted;
+        div.className = `ship-chip rounded-xl px-3 py-2.5 flex items-center justify-between ${isSel ? 'selected' : ''} ${isPlaced ? 'placed' : ''}`;
+        let blocks = '';
+        for (let i = 0; i < s.size; i++) {
+          blocks += '<span class="w-4 h-4 rounded-sm bg-cyan-400/70 border border-cyan-200/70 inline-block"></span>';
+        }
+        div.innerHTML = `
+          <div>
+            <div class="text-xs sm:text-sm font-bold text-white">${s.name} <span class="text-sky-300/70 text-[11px]">(${s.size})</span></div>
+            <div class="text-[11px] text-sky-200/75">${s.label} ${isPlaced ? '✅' : ''}</div>
+          </div>
+          <div class="flex gap-1">${blocks}</div>
+        `;
+        div.onclick = () => {
+          if (setupSubmitted) return;
+          playSound('click');
+          selectedShipId = s.id;
+          renderShipDock();
+        };
+        div.addEventListener('dragstart', e => {
+          if (setupSubmitted) { e.preventDefault(); return; }
+          draggingShipId = s.id;
+          selectedShipId = s.id;
+          e.dataTransfer.setData('text/plain', s.id);
+        });
+        div.addEventListener('dragend', () => {
+          draggingShipId = null;
+          clearPreview();
+        });
+        dock.appendChild(div);
+      });
+    }
+
+    function renderSetupGrid() {
+      const grid = document.getElementById('setupGrid');
+      grid.innerHTML = '';
+      // Corner
+      grid.appendChild(document.createElement('div'));
+      COL_LABELS.forEach(lbl => {
+        const d = document.createElement('div');
+        d.className = 'grid-label';
+        d.textContent = lbl;
+        grid.appendChild(d);
+      });
+
+      const occupied = {};
+      Object.values(placedShips).forEach(s => {
+        s.cells.forEach(k => occupied[k] = s.id);
+      });
+
+      for (let r = 0; r < GRID_SIZE; r++) {
+        const rl = document.createElement('div');
+        rl.className = 'grid-label';
+        rl.textContent = r + 1;
+        grid.appendChild(rl);
+
+        for (let c = 0; c < GRID_SIZE; c++) {
+          const cell = document.createElement('div');
+          const k = keyRC(r, c);
+          cell.className = 'cell' + (occupied[k] ? ' ship' : '');
+          cell.dataset.r = r;
+          cell.dataset.c = c;
+
+          cell.addEventListener('click', () => {
+            if (setupSubmitted) return;
+            if (selectedShipId) tryPlaceShip(selectedShipId, r, c, orientation);
+          });
+          cell.addEventListener('dragover', e => {
+            e.preventDefault();
+            if (setupSubmitted) return;
+            const sid = draggingShipId || selectedShipId;
+            if (sid) showPreview(sid, r, c, orientation);
+          });
+          cell.addEventListener('dragleave', () => clearPreview());
+          cell.addEventListener('drop', e => {
+            e.preventDefault();
+            clearPreview();
+            if (setupSubmitted) return;
+            const sid = e.dataTransfer.getData('text/plain') || draggingShipId || selectedShipId;
+            if (sid) tryPlaceShip(sid, r, c, orientation);
+          });
+          grid.appendChild(cell);
+        }
+      }
+    }
+
+    function getShipCells(shipId, row, col, orient) {
+      const def = SHIPS_DEF.find(s => s.id === shipId);
+      if (!def) return { valid: false, cells: [] };
+      const cells = [];
+      let valid = true;
+      for (let i = 0; i < def.size; i++) {
+        const nr = orient === 'V' ? row + i : row;
+        const nc = orient === 'H' ? col + i : col;
+        if (nr < 0 || nr >= GRID_SIZE || nc < 0 || nc >= GRID_SIZE) {
+          valid = false;
+        } else {
+          cells.push(keyRC(nr, nc));
+        }
+      }
+      if (valid) {
+        Object.values(placedShips).forEach(s => {
+          if (s.id === shipId) return;
+          s.cells.forEach(k => { if (cells.includes(k)) valid = false; });
+        });
+      }
+      return { valid, cells };
+    }
+
+    function clearPreview() {
+      document.querySelectorAll('#setupGrid .cell').forEach(el => {
+        el.classList.remove('preview-valid', 'preview-invalid');
+      });
+    }
+
+    function showPreview(shipId, row, col, orient) {
+      clearPreview();
+      const { valid, cells } = getShipCells(shipId, row, col, orient);
+      cells.forEach(k => {
+        const [r, c] = k.split('_');
+        const el = document.querySelector(`#setupGrid .cell[data-r="${r}"][data-c="${c}"]`);
+        if (el) el.classList.add(valid ? 'preview-valid' : 'preview-invalid');
+      });
+    }
+
+    function tryPlaceShip(shipId, row, col, orient) {
+      const def = SHIPS_DEF.find(s => s.id === shipId);
+      const { valid, cells } = getShipCells(shipId, row, col, orient);
+      if (!valid) {
+        showToast('यहाँ शिप नहीं रख सकते! (ग्रिड से बाहर या दूसरी शिप से टकरा रही है)');
+        return false;
+      }
+      placedShips[shipId] = {
+        id: shipId,
+        name: def.name,
+        size: def.size,
+        row, col, orientation: orient, cells
+      };
+      playSound('place');
+
+      // Auto-select next unplaced ship
+      const next = SHIPS_DEF.find(s => !placedShips[s.id]);
+      selectedShipId = next ? next.id : null;
+
+      document.getElementById('submitSetupBtn').disabled = Object.keys(placedShips).length < SHIPS_DEF.length;
+      renderShipDock();
+      renderSetupGrid();
+      return true;
+    }
+
+    function autoPlaceShips() {
+      if (setupSubmitted) return;
+      playSound('place');
+      placedShips = {};
+      SHIPS_DEF.forEach(s => {
+        let placed = false;
+        let tries = 0;
+        while (!placed && tries < 300) {
+          tries++;
+          const orient = Math.random() < 0.5 ? 'H' : 'V';
+          const r = Math.floor(Math.random() * GRID_SIZE);
+          const c = Math.floor(Math.random() * GRID_SIZE);
+          const res = getShipCells(s.id, r, c, orient);
+          if (res.valid) {
+            placedShips[s.id] = { id: s.id, name: s.name, size: s.size, row: r, col: c, orientation: orient, cells: res.cells };
+            placed = true;
+          }
+        }
+      });
+      selectedShipId = null;
+      document.getElementById('submitSetupBtn').disabled = false;
+      renderShipDock();
+      renderSetupGrid();
+    }
+
+    function resetSetupBoard() {
+      if (setupSubmitted) return;
+      playSound('click');
+      placedShips = {};
+      selectedShipId = 'carrier';
+      document.getElementById('submitSetupBtn').disabled = true;
+      renderShipDock();
+      renderSetupGrid();
+    }
+
+    function submitShips() {
+      if (Object.keys(placedShips).length < SHIPS_DEF.length) {
+        showToast('कृपया सभी 5 शिप्स ग्रिड पर रखें!');
+        return;
+      }
+      playSound('click');
+      setupSubmitted = true;
+      document.getElementById('submitSetupBtn').disabled = true;
+      document.getElementById('submitSetupBtn').textContent = '⏳ सबमिट हो चुका है...';
+      document.getElementById('waitingOpponentBanner').classList.remove('hidden');
+
+      db.ref(`games/${currentGameId}/boards/${myId}`).set(placedShips);
+      db.ref(`games/${currentGameId}/ready/${myId}`).set(true);
+    }
+
+    /*************************************************************************
+     * 8. BATTLE PHASE (TURN-BASED FIRING & WIN CHECK)
+     *************************************************************************/
+    function countRemainingShips(shipsObj, shotsObj, announcedSet, isEnemy) {
+      let alive = 0;
+      Object.values(shipsObj || {}).forEach(ship => {
+        const allHit = (ship.cells || []).every(k => shotsObj[k] === 'hit');
+        if (allHit) {
+          if (!announcedSet.has(ship.id)) {
+            announcedSet.add(ship.id);
+            playSound('sunk');
+            showToast(isEnemy ? `💥 एक शिप डूब गया! (${ship.name})` : `⚠️ आपकी ${ship.name} डूब गई!`);
+          }
+        } else {
+          alive++;
+        }
+      });
+      return alive;
+    }
+
+    function updateBattleUI(g) {
+      const isMyTurn = (currentTurn === myId);
+      const turnTitle = document.getElementById('turnTitle');
+      if (isMyTurn) {
+        turnTitle.textContent = '🎯 आपकी बारी है! फायर करें';
+        turnTitle.className = 'text-lg sm:text-xl font-extrabold text-emerald-300';
+      } else {
+        turnTitle.textContent = `⏳ दुश्मन (${opponentName}) की बारी है...`;
+        turnTitle.className = 'text-lg sm:text-xl font-extrabold text-amber-300';
+      }
+
+      const enemyAlive = countRemainingShips(enemyShipsObj, myShots, announcedSunkEnemy, true);
+      const myAlive = countRemainingShips(myShipsObj, enemyShots, announcedSunkMine, false);
+      document.getElementById('enemyShipsLeft').textContent = enemyAlive;
+      document.getElementById('myShipsLeft').textContent = myAlive;
+
+      renderBattleGrid('enemyGrid', false);
+      renderBattleGrid('myGrid', true);
+
+      // Win check
+      const myHitsCount = Object.values(myShots).filter(v => v === 'hit').length;
+      const enemyHitsCount = Object.values(enemyShots).filter(v => v === 'hit').length;
+
+      if (!gameFinished && (myHitsCount >= TOTAL_SHIP_CELLS || enemyHitsCount >= TOTAL_SHIP_CELLS)) {
+        gameFinished = true;
+        const iWon = myHitsCount >= TOTAL_SHIP_CELLS;
+        if (g.status !== 'finished') {
+          db.ref(`games/${currentGameId}/status`).set('finished');
+        }
+        playSound(iWon ? 'victory' : 'sunk');
+        document.getElementById('gameOverEmoji').textContent = iWon ? '🏆' : '💔';
+        document.getElementById('gameOverTitle').textContent = iWon ? 'आप जीत गए!' : 'आप हार गए!';
+        document.getElementById('gameOverSub').textContent = iWon
+          ? `शानदार! आपने ${opponentName} की सभी 5 शिप्स डुबो दीं।`
+          : `${opponentName} ने पहले आपकी सभी शिप्स डुबो दीं।`;
+        document.getElementById('gameOverModal').classList.remove('hidden');
+      }
+    }
+
+    function renderBattleGrid(containerId, isMine) {
+      const grid = document.getElementById(containerId);
+      grid.innerHTML = '';
+      grid.appendChild(document.createElement('div'));
+      COL_LABELS.forEach(lbl => {
+        const d = document.createElement('div');
+        d.className = 'grid-label';
+        d.textContent = lbl;
+        grid.appendChild(d);
+      });
+
+      const shots = isMine ? enemyShots : myShots;
+
+      for (let r = 0; r < GRID_SIZE; r++) {
+        const rl = document.createElement('div');
+        rl.className = 'grid-label';
+        rl.textContent = r + 1;
+        grid.appendChild(rl);
+
+        for (let c = 0; c < GRID_SIZE; c++) {
+          const cell = document.createElement('div');
+          const k = keyRC(r, c);
+          let cls = 'cell';
+          let txt = '';
+
+          if (isMine && myBoardMap[k]) cls += ' ship';
+          if (shots[k] === 'hit') {
+            cls += ' hit';
+            txt = '💥';
+          } else if (shots[k] === 'miss') {
+            cls += ' miss';
+            txt = '💧';
+          }
+
+          cell.className = cls;
+          cell.textContent = txt;
+
+          if (!isMine) {
+            cell.onclick = () => fireShot(r, c);
+          }
+          grid.appendChild(cell);
+        }
+      }
+    }
+
+    function fireShot(r, c) {
+      if (gameFinished) return;
+      if (currentTurn !== myId) {
+        showToast('अभी दुश्मन की बारी है! कृपया इंतज़ार करें।');
+        return;
+      }
+      const k = keyRC(r, c);
+      if (myShots[k]) {
+        showToast('यहाँ पहले ही फायर हो चुका है!');
+        return;
+      }
+
+      playSound('fire');
+      const isHit = !!enemyBoardMap[k];
+      const result = isHit ? 'hit' : 'miss';
+
+      db.ref(`games/${currentGameId}/shots/${myId}/${k}`).set(result);
+      db.ref(`games/${currentGameId}/turn`).set(opponentId);
+
+      setTimeout(() => {
+        playSound(isHit ? 'hit' : 'miss');
+        document.getElementById('lastEventText').textContent =
+          isHit ? `💥 धमाका! ${COL_LABELS[c]}${r + 1} पर निशाना लगा!` : `💧 चूक गए! ${COL_LABELS[c]}${r + 1} पर खाली पानी।`;
+      }, 150);
+    }
+
+    function requestRematch() {
+      playSound('click');
+      document.getElementById('gameOverModal').classList.add('hidden');
+      const newGameId = 'g_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+      sendInvite(opponentId, opponentName);
+      showToast(`${opponentName} को फिर से खेलने की रिक्वेस्ट भेजी गई!`);
+    }
+
+    function returnToLobby() {
+      playSound('click');
+      document.getElementById('gameOverModal').classList.add('hidden');
+      stopMic();
+      cleanupGameListeners();
+      currentGameId = null;
+      db.ref(`players/${myId}/status`).set('available');
+      showScreen('lobbyScreen');
+    }
+
+    /*************************************************************************
+     * 9. REAL-TIME VOICE CHAT (WebRTC + Firebase RTDB Signaling + Visualizer)
+     *************************************************************************/
+    const rtcConfig = {
+      iceServers: [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' }
+      ]
+    };
+
+    function setupRtcSignaling() {
+      if (!currentGameId) return;
+      rtcRef = db.ref(`games/${currentGameId}/rtc`);
+      // Clean old listeners
+      rtcUnsubs.forEach(fn => fn());
+      rtcUnsubs = [];
+
+      const offerRef = rtcRef.child('offer');
+      const answerRef = rtcRef.child('answer');
+      const candRef = rtcRef.child(`candidates/${opponentId}`);
+
+      const onOffer = async snap => {
+        const offer = snap.val();
+        if (!offer || isInitiator) return;
+        try {
+          if (!peerConnection) createPeerConnection();
+          if (peerConnection.signalingState !== 'stable') return;
+          await peerConnection.setRemoteDescription(new RTCSessionDescription(offer));
+          flushPendingCandidates();
+          const answer = await peerConnection.createAnswer();
+          await peerConnection.setLocalDescription(answer);
+          await rtcRef.child('answer').set(answer.toJSON ? answer.toJSON() : { type: answer.type, sdp: answer.sdp });
+        } catch (err) {
+          console.warn('Offer handling error:', err);
+        }
+      };
+
+      const onAnswer = async snap => {
+        const answer = snap.val();
+        if (!answer || !isInitiator || !peerConnection) return;
+        try {
+          if (peerConnection.signalingState === 'have-local-offer') {
+            await peerConnection.setRemoteDescription(new RTCSessionDescription(answer));
+            flushPendingCandidates();
+          }
+        } catch (err) {
+          console.warn('Answer handling error:', err);
+        }
+      };
+
+      const onCand = snap => {
+        const cand = snap.val();
+        if (!cand) return;
+        if (peerConnection && peerConnection.remoteDescription) {
+          peerConnection.addIceCandidate(new RTCIceCandidate(cand)).catch(() => {});
+        } else {
+          pendingCandidates.push(cand);
+        }
+      };
+
+      offerRef.on('value', onOffer);
+      answerRef.on('value', onAnswer);
+      candRef.on('child_added', onCand);
+
+      rtcUnsubs.push(
+        () => offerRef.off('value', onOffer),
+        () => answerRef.off('value', onAnswer),
+        () => candRef.off('child_added', onCand)
+      );
+
+      startVisualizers();
+    }
+
+    function createPeerConnection() {
+      if (peerConnection) return peerConnection;
+      peerConnection = new RTCPeerConnection(rtcConfig);
+
+      peerConnection.onicecandidate = e => {
+        if (e.candidate && rtcRef) {
+          rtcRef.child(`candidates/${myId}`).push(e.candidate.toJSON());
+        }
+      };
+
+      peerConnection.ontrack = e => {
+        const stream = e.streams[0];
+        const remoteAudio = document.getElementById('remoteAudio');
+        remoteAudio.srcObject = stream;
+        remoteAudio.play().catch(() => {});
+        setupRemoteAnalyser(stream);
+        document.getElementById('rtcStatus').textContent = '🟢 दोस्त की आवाज जुड़ी हुई है';
+      };
+
+      if (localStream) {
+        localStream.getTracks().forEach(t => peerConnection.addTrack(t, localStream));
+      }
+      return peerConnection;
+    }
+
+    function flushPendingCandidates() {
+      if (!peerConnection) return;
+      while (pendingCandidates.length) {
+        const c = pendingCandidates.shift();
+        peerConnection.addIceCandidate(new RTCIceCandidate(c)).catch(() => {});
+      }
+    }
+
+    async function toggleMic() {
+      playSound('click');
+      if (micActive) {
+        stopMic();
+      } else {
+        await startMic();
+      }
+    }
+
+    async function startMic() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showToast('आपके ब्राउज़र में माइक सपोर्ट उपलब्ध नहीं है।');
+        return;
+      }
+      try {
+        localStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        micActive = true;
+        const btn = document.getElementById('micToggleBtn');
+        btn.textContent = '🔴 माइक बंद करें';
+        btn.classList.remove('neon-cyan');
+        btn.classList.add('neon-red');
+        document.getElementById('rtcStatus').textContent = '🎤 माइक चालू है — कनेक्ट हो रहा है...';
+
+        setupLocalAnalyser(localStream);
+
+        if (!peerConnection) createPeerConnection();
+        localStream.getTracks().forEach(track => {
+          const sender = peerConnection.getSenders().find(s => s.track && s.track.kind === 'audio');
+          if (sender) sender.replaceTrack(track);
+          else peerConnection.addTrack(track, localStream);
+        });
+
+        if (isInitiator && rtcRef) {
+          const offer = await peerConnection.createOffer();
+          await peerConnection.setLocalDescription(offer);
+          await rtcRef.child('offer').set(offer.toJSON ? offer.toJSON() : { type: offer.type, sdp: offer.sdp });
+        }
+      } catch (err) {
+        showToast('माइक की अनुमति (permission) नहीं मिली! कृपया Allow करें।');
+        document.getElementById('rtcStatus').textContent = '⚠️ माइक अनुमति अस्वीकृत';
+      }
+    }
+
+    function stopMic() {
+      micActive = false;
+      if (localStream) {
+        localStream.getTracks().forEach(t => t.stop());
+        localStream = null;
+      }
+      localAnalyser = null;
+      const btn = document.getElementById('micToggleBtn');
+      btn.textContent = '🎤 माइक ऑन करें';
+      btn.classList.remove('neon-red');
+      btn.classList.add('neon-cyan');
+      document.getElementById('rtcStatus').textContent = 'माइक बंद है';
+      document.getElementById('localLevelText').textContent = '0%';
+    }
+
+    function setupLocalAnalyser(stream) {
+      const ctx = ensureAudioCtx();
+      if (!ctx) return;
+      const src = ctx.createMediaStreamSource(stream);
+      localAnalyser = ctx.createAnalyser();
+      localAnalyser.fftSize = 64;
+      src.connect(localAnalyser);
+    }
+
+    function setupRemoteAnalyser(stream) {
+      const ctx = ensureAudioCtx();
+      if (!ctx) return;
+      const src = ctx.createMediaStreamSource(stream);
+      remoteAnalyser = ctx.createAnalyser();
+      remoteAnalyser.fftSize = 64;
+      src.connect(remoteAnalyser);
+    }
+
+    function drawBars(canvasId, analyser, color, levelElId) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return;
+      const c = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+      c.clearRect(0, 0, w, h);
+
+      const barCount = 24;
+      const gap = 3;
+      const barW = (w - gap * (barCount - 1)) / barCount;
+
+      if (!analyser) {
+        c.fillStyle = 'rgba(120, 170, 210, 0.25)';
+        for (let i = 0; i < barCount; i++) {
+          c.fillRect(i * (barW + gap), h - 4, barW, 4);
+        }
+        return;
+      }
+
+      const data = new Uint8Array(analyser.frequencyBinCount);
+      analyser.getByteFrequencyData(data);
+      let sum = 0;
+      for (let i = 0; i < barCount; i++) {
+        const v = data[i % data.length] || 0;
+        sum += v;
+        const barH = Math.max(4, (v / 255) * (h - 4));
+        c.fillStyle = color;
+        c.fillRect(i * (barW + gap), h - barH, barW, barH);
+      }
+      const pct = Math.min(100, Math.round((sum / (barCount * 255)) * 180));
+      document.getElementById(levelElId).textContent = `${pct}%`;
+    }
+
+    function startVisualizers() {
+      cancelAnimationFrame(vizRafId);
+      const loop = () => {
+        drawBars('localViz', micActive ? localAnalyser : null, '#00e5ff', 'localLevelText');
+        drawBars('remoteViz', remoteAnalyser, '#00e676', 'remoteLevelText');
+        vizRafId = requestAnimationFrame(loop);
+      };
+      loop();
+    }
+
+    // Enter key submits name on login
+    document.getElementById('nameInput').addEventListener('keydown', e => {
+      if (e.key === 'Enter') goOnline();
+    });
+  </script>
+</body>
+</html>
