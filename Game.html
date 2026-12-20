@@ -4,13 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Brainrot Arcade Online</title>
-  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts -->
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@500;600;700;800&display=swap" rel="stylesheet" />
-  <!-- Matter.js 2D Physics Engine -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
-  <!-- Firebase Compat SDKs (App + Realtime Database) -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 
@@ -37,15 +33,15 @@
     .font-game { font-family: 'Fredoka', 'Inter', sans-serif; }
 
     .glass {
-      background: rgba(255, 255, 255, 0.80);
+      background: rgba(255, 255, 255, 0.84);
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
-      border: 1px solid rgba(255, 255, 255, 0.7);
+      border: 1px solid rgba(255, 255, 255, 0.75);
       box-shadow: 0 14px 34px -10px rgba(15, 23, 42, 0.25);
     }
 
     .glass-dark {
-      background: rgba(15, 23, 42, 0.78);
+      background: rgba(15, 23, 42, 0.82);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
       border: 1px solid rgba(255, 255, 255, 0.18);
@@ -54,7 +50,7 @@
     .btn-3d {
       transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.15s ease;
     }
-    .btn-3d:active {
+    .btn-3d:active:not(:disabled) {
       transform: translateY(3px);
       filter: brightness(0.95);
     }
@@ -83,15 +79,16 @@
     .voice-live { animation: pulseRing 1.8s infinite; }
 
     @keyframes popIn {
-      0% { transform: scale(0.88); opacity: 0; }
-      100% { transform: scale(1); opacity: 1; }
+      0% { transform: scale(0.75) translateY(14px); opacity: 0; }
+      70% { transform: scale(1.04) translateY(-2px); opacity: 1; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
     }
-    .pop-in { animation: popIn 0.2s cubic-bezier(.16,1,.3,1); }
+    .pop-in { animation: popIn 0.28s cubic-bezier(.16,1,.3,1); }
   </style>
 </head>
 <body class="relative w-screen h-screen overflow-hidden">
 
-  <!-- Hidden remote audio element ONLY (NEVER attach localStream here to prevent self-echo!) -->
+  <!-- Remote audio element ONLY (NEVER attach localStream here to prevent echo/feedback!) -->
   <audio id="remoteAudio" autoplay playsinline></audio>
 
   <!-- Decorative background blobs -->
@@ -102,21 +99,21 @@
   </div>
 
   <!-- Toast notification bar (replaces alert()) -->
-  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-[120] pointer-events-none opacity-0 transition-all duration-300">
-    <div class="glass-dark text-white text-xs sm:text-sm font-semibold px-4 py-2 rounded-full shadow-xl whitespace-nowrap" id="toastText"></div>
+  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-[140] pointer-events-none opacity-0 transition-all duration-300 max-w-[92vw]">
+    <div class="glass-dark text-white text-xs sm:text-sm font-semibold px-4 py-2 rounded-full shadow-xl text-center" id="toastText"></div>
   </div>
 
   <!-- ==================== SCREEN 1: NAME ENTRY ==================== -->
   <section id="screenName" class="relative z-20 flex flex-col items-center justify-center w-full h-full p-5">
     <div class="glass w-full max-w-sm rounded-3xl p-6 text-center pop-in">
       <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-[11px] font-extrabold tracking-wide uppercase mb-3">
-        <span>🎮 13-in-1 Party Hub • WebRTC Voice</span>
+        <span>🎮 13-in-1 Party Hub • Echo-Free Voice</span>
       </div>
       <h1 class="font-game text-4xl font-bold text-slate-900 leading-tight">
         Brainrot Arcade
       </h1>
       <p class="text-slate-600 text-sm mt-1.5 mb-5">
-        Queue up to 10 games, challenge friends online, and beat our Pro Bot!
+        Long-press games to build a sequence, challenge friends live, and win the series!
       </p>
 
       <div class="text-left mb-4">
@@ -127,7 +124,7 @@
           id="playerNameInput"
           type="text"
           maxlength="18"
-          placeholder="e.g. Ananya, Rohan..."
+          placeholder="Enter your name..."
           class="w-full px-4 py-3.5 rounded-2xl bg-white/95 border-2 border-slate-200 focus:border-indigo-500 focus:outline-none text-slate-900 font-semibold text-base shadow-inner"
         />
       </div>
@@ -138,10 +135,6 @@
       >
         Enter Arcade Hub 🚀
       </button>
-
-      <p class="text-[11px] text-slate-500 mt-4">
-        Live Firebase RTDB • Zero screen rotation • Echo-cancelled voice
-      </p>
     </div>
   </section>
 
@@ -161,7 +154,7 @@
       </div>
       <div class="flex items-center gap-1.5 shrink-0">
         <button id="btnToggleBotMode" class="px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold bg-amber-100 text-amber-800 border border-amber-200 cursor-pointer">
-          🤖 Pro Bot
+          🤖 Solo / Bot
         </button>
         <button id="btnEditName" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-indigo-100 text-indigo-700 cursor-pointer">
           Edit
@@ -169,30 +162,30 @@
       </div>
     </div>
 
-    <!-- Compact Online Players Horizontal Bar -->
+    <!-- Online Friends Bar -->
     <div class="glass rounded-2xl p-2.5 shrink-0">
       <div class="flex items-center justify-between mb-1.5 px-1">
         <div class="text-xs font-extrabold text-slate-800 flex items-center gap-1.5">
           <span>👥 Online Friends</span>
           <span id="onlineCount" class="px-1.5 py-0.5 rounded-full bg-indigo-600 text-white text-[10px]">0</span>
         </div>
-        <span class="text-[10px] font-semibold text-slate-500">Tap to challenge (2–4P)</span>
+        <span class="text-[10px] font-semibold text-slate-500">Tap friend to connect & pick games</span>
       </div>
       <div id="onlineBar" class="custom-scroll flex items-center gap-2 overflow-x-auto pb-1">
         <div class="text-xs text-slate-500 px-2 py-1">Waiting for friends...</div>
       </div>
     </div>
 
-    <!-- Games Grid (Scrollable) -->
+    <!-- Games Grid -->
     <div class="flex-1 min-h-0 overflow-y-auto custom-scroll pr-0.5 pb-2">
       <div class="flex items-center justify-between px-1 mb-2">
-        <h2 class="font-game text-lg font-bold text-white drop-shadow-sm">Pick Games (Queue up to 10)</h2>
-        <span class="text-[11px] font-bold text-white/90 bg-slate-900/30 px-2.5 py-0.5 rounded-full">Tap card to queue</span>
+        <h2 class="font-game text-lg font-bold text-white drop-shadow-sm">Games Library</h2>
+        <span class="text-[11px] font-bold text-white/90 bg-slate-900/30 px-2.5 py-0.5 rounded-full">Click = Instant • Long-press = Queue</span>
       </div>
       <div id="gamesGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
     </div>
 
-    <!-- Playlist / Sequence Queue Sticky Bar -->
+    <!-- Playlist / Sequence Queue Bar -->
     <div class="glass rounded-2xl p-2.5 shrink-0">
       <div class="flex items-center justify-between gap-2 mb-1.5">
         <div class="text-xs font-extrabold text-slate-900 flex items-center gap-1.5">
@@ -204,16 +197,58 @@
         </button>
       </div>
       <div id="queueChips" class="custom-scroll flex items-center gap-1.5 overflow-x-auto pb-1.5 min-h-[28px]">
-        <span class="text-[11px] text-slate-500">Tap any game card above to build your playlist...</span>
+        <span class="text-[11px] text-slate-500">Click a game to play immediately, or long-press cards to queue 1, 2, 3...</span>
       </div>
       <div class="flex items-center gap-2 mt-1.5">
         <button id="btnStartQueue" class="btn-3d flex-1 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-game text-base font-bold shadow-[0_4px_0_#047857] cursor-pointer disabled:opacity-50">
-          ▶ Start Queue
+          OK / Start Queue ▶
         </button>
         <button id="btnSendQueue" class="btn-3d px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-fuchsia-600 text-white font-bold text-xs shadow-[0_4px_0_#3730a3] cursor-pointer whitespace-nowrap">
-          Send to Friend
+          Invite Friend
         </button>
       </div>
+    </div>
+  </section>
+
+  <!-- ==================== SCREEN 2.5: CONNECTED GAME PICKER (SINGLE CONTROLLER LOCK) ==================== -->
+  <section id="screenPicker" class="hidden relative z-20 flex-col w-full h-full max-w-2xl mx-auto px-3 pt-3 pb-2 gap-2.5">
+    <div class="glass rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2 shrink-0">
+      <div class="flex items-center gap-2 min-w-0">
+        <button id="btnPickerBack" class="px-2.5 py-1.5 rounded-xl bg-slate-200 text-slate-800 text-xs font-extrabold cursor-pointer shrink-0">
+          ← Exit
+        </button>
+        <div class="min-w-0">
+          <div class="text-xs font-extrabold text-slate-900 truncate" id="pickerRoomTitle">Connected with Friend</div>
+          <div class="text-[11px] font-bold text-indigo-700 truncate" id="pickerControllerBadge">Controller: ...</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btnPickerMic" class="px-2.5 h-8 rounded-xl bg-white/90 border border-slate-200 flex items-center gap-1 text-[11px] font-bold text-slate-800 cursor-pointer">
+          <span id="pickerMicDot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          <span id="pickerMicLabel">Mic</span>
+        </button>
+      </div>
+    </div>
+
+    <div id="pickerModeBanner" class="glass-dark text-white rounded-2xl px-3.5 py-2 text-xs font-semibold flex items-center justify-between gap-2 shrink-0">
+      <span id="pickerInstructionText">Long-press games to number them 1, 2, 3... or tap once to start immediately!</span>
+    </div>
+
+    <div class="flex-1 min-h-0 overflow-y-auto custom-scroll pr-0.5 pb-1">
+      <div id="pickerGamesGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
+    </div>
+
+    <div class="glass rounded-2xl p-2.5 shrink-0">
+      <div class="flex items-center justify-between mb-1.5">
+        <span class="text-xs font-extrabold text-slate-900">Selected Sequence (<span id="pickerQueueCount">0</span>)</span>
+        <button id="btnPickerClear" class="text-[11px] font-bold text-rose-600 cursor-pointer">Clear</button>
+      </div>
+      <div id="pickerQueueChips" class="custom-scroll flex items-center gap-1.5 overflow-x-auto pb-1.5 min-h-[28px] mb-2">
+        <span class="text-[11px] text-slate-500">No games selected yet</span>
+      </div>
+      <button id="btnPickerOkStart" class="btn-3d w-full py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-game text-lg font-bold shadow-[0_4px_0_#047857] cursor-pointer disabled:opacity-50">
+        OK • Start Selected Games ▶
+      </button>
     </div>
   </section>
 
@@ -223,13 +258,13 @@
     <div class="relative z-30 flex items-center justify-between px-2.5 pt-2.5 pb-1.5 gap-1.5 shrink-0">
       <div class="flex items-center gap-1.5 min-w-0">
         <button id="btnExitGame" class="glass px-2.5 py-2 rounded-xl text-xs font-extrabold text-slate-800 cursor-pointer shrink-0">
-          ← Hub
+          ← Back
         </button>
         <div class="glass px-2.5 py-1 rounded-xl flex items-center gap-1.5 min-w-0">
           <span id="connDot" class="w-2.5 h-2.5 rounded-full bg-slate-400 shrink-0"></span>
           <div class="min-w-0 leading-tight">
             <div class="text-[11px] font-bold text-slate-900 truncate" id="hudOpponent">Pro Bot</div>
-            <div class="text-[10px] font-semibold text-indigo-700" id="hudQueueProgress">Game 1 / 1</div>
+            <div class="text-[10px] font-extrabold text-indigo-700" id="hudQueueProgress">Game 1/1 • Pts: 0-0</div>
           </div>
         </div>
       </div>
@@ -247,14 +282,14 @@
       </div>
     </div>
 
-    <!-- Autoplay Audio Fallback Badge -->
+    <!-- Autoplay Audio Unlock Fallback -->
     <button id="btnEnableVoice" class="hidden relative z-30 mx-auto mb-1 px-3 py-1 rounded-full bg-rose-600 text-white text-[11px] font-bold shadow-lg cursor-pointer">
-      🎧 Tap to enable friend's voice
+      🎧 Tap to enable voice call audio
     </button>
 
     <!-- Dynamic Game Stage -->
     <div id="gameStage" class="relative flex-1 min-h-0 w-full flex flex-col items-center justify-center px-2.5 pb-3 overflow-hidden">
-      <!-- Matter.js Canvas Arena (used for Brainrot Stack) -->
+      <!-- Matter.js Canvas Arena (Brainrot Stack) -->
       <div id="stackContainer" class="hidden relative w-full h-full flex-col">
         <div id="canvasWrap" class="relative flex-1 w-full min-h-0">
           <canvas id="gameCanvas"></canvas>
@@ -262,10 +297,10 @@
             Shark-Sneaker
           </div>
           <div id="settleBadge" class="hidden pointer-events-none absolute top-11 left-1/2 -translate-x-1/2 glass-dark text-amber-300 px-3 py-0.5 rounded-full text-[11px] font-bold">
-            Settling tower...
+            Tower settling... wait for turn
           </div>
         </div>
-        <div class="pt-2 pb-1 flex items-center justify-center gap-3 shrink-0">
+        <div id="stackControls" class="pt-2 pb-1 flex items-center justify-center gap-3 shrink-0">
           <button id="btnStackRotate" class="btn-3d flex-1 max-w-[140px] py-3 rounded-2xl bg-white/95 text-slate-900 font-game text-lg font-bold shadow-[0_5px_0_#cbd5e1] cursor-pointer">
             ↻ Rotate
           </button>
@@ -275,7 +310,7 @@
         </div>
       </div>
 
-      <!-- DOM Mini-Game Arena (for all other 12 games) -->
+      <!-- DOM Mini-Game Arena -->
       <div id="domGameArea" class="hidden w-full max-w-md h-full flex-col items-center justify-center"></div>
     </div>
   </section>
@@ -283,15 +318,14 @@
   <!-- ==================== MODAL: INCOMING CHALLENGE ==================== -->
   <div id="modalChallenge" class="hidden fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-sm items-center justify-center p-5">
     <div class="glass w-full max-w-xs rounded-3xl p-6 text-center pop-in">
-      <div class="text-4xl mb-2">⚔️</div>
-      <h3 class="font-game text-2xl font-bold text-slate-900">Challenge!</h3>
+      <div class="text-4xl mb-2">🤝</div>
+      <h3 class="font-game text-2xl font-bold text-slate-900">Friend Invite!</h3>
       <p class="text-slate-600 text-sm mt-1 mb-4">
-        <span id="challengerName" class="font-bold text-indigo-700">Friend</span> invited you to play
-        <span id="challengerQueueInfo" class="font-bold text-fuchsia-700">a queue</span>!
+        <span id="challengerName" class="font-bold text-indigo-700">Friend</span> wants to connect & play together!
       </p>
       <div class="flex gap-2.5">
         <button id="btnDeclineChallenge" class="btn-3d flex-1 py-3 rounded-2xl bg-slate-200 text-slate-800 font-bold text-sm cursor-pointer">Decline</button>
-        <button id="btnAcceptChallenge" class="btn-3d flex-1 py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-bold text-sm shadow-[0_4px_0_#047857] cursor-pointer">Accept</button>
+        <button id="btnAcceptChallenge" class="btn-3d flex-1 py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-bold text-sm shadow-[0_4px_0_#047857] cursor-pointer">Connect</button>
       </div>
     </div>
   </div>
@@ -300,21 +334,24 @@
   <div id="modalWaiting" class="hidden fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-sm items-center justify-center p-5">
     <div class="glass w-full max-w-xs rounded-3xl p-6 text-center pop-in">
       <div class="w-11 h-11 mx-auto border-4 border-indigo-500 border-t-transparent rounded-full animate-spin mb-3"></div>
-      <h3 class="font-game text-xl font-bold text-slate-900">Waiting for friend...</h3>
-      <p class="text-slate-600 text-sm mt-1 mb-4" id="waitingText">Sending game queue invite</p>
+      <h3 class="font-game text-xl font-bold text-slate-900">Connecting...</h3>
+      <p class="text-slate-600 text-sm mt-1 mb-4" id="waitingText">Waiting for friend to accept</p>
       <button id="btnCancelWait" class="btn-3d w-full py-2.5 rounded-2xl bg-slate-200 text-slate-800 font-bold text-sm cursor-pointer">Cancel</button>
     </div>
   </div>
 
-  <!-- ==================== MODAL: GAME OVER / NEXT IN QUEUE ==================== -->
-  <div id="modalGameOver" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm items-center justify-center p-5">
-    <div class="glass w-full max-w-xs rounded-3xl p-6 text-center pop-in">
-      <div id="goEmoji" class="text-5xl mb-1.5">🏆</div>
-      <h3 id="goTitle" class="font-game text-3xl font-bold text-slate-900">You Win!</h3>
+  <!-- ==================== MODAL: ANIMATED ROUND / SERIES WINNER POP-UP ==================== -->
+  <div id="modalGameOver" class="hidden fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-sm items-center justify-center p-5">
+    <div class="glass w-full max-w-xs rounded-3xl p-6 text-center pop-in border-2 border-amber-300">
+      <div id="goBadge" class="inline-block px-3 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-extrabold uppercase mb-2">
+        Round Result
+      </div>
+      <div id="goEmoji" class="text-6xl mb-1 animate-bounce">🏆</div>
+      <h3 id="goTitle" class="font-game text-3xl font-bold text-slate-900">Winner Name!</h3>
       <p id="goDesc" class="text-slate-600 text-sm mt-1 mb-3"></p>
-      <div id="goScoreboard" class="bg-white/75 rounded-2xl p-3 mb-4 text-xs font-bold text-slate-800 flex justify-around">
-        <div>You: <span id="sbYou" class="text-emerald-600 text-base">0</span></div>
-        <div>Opponent: <span id="sbOpp" class="text-rose-600 text-base">0</span></div>
+      <div id="goScoreboard" class="bg-white/85 rounded-2xl p-3 mb-4 text-xs font-extrabold text-slate-800 flex justify-around shadow-inner">
+        <div><span id="sbLabel1">You</span>: <span id="sbYou" class="text-emerald-600 text-lg">0</span> pt</div>
+        <div><span id="sbLabel2">Opponent</span>: <span id="sbOpp" class="text-rose-600 text-lg">0</span> pt</div>
       </div>
       <div class="flex flex-col gap-2">
         <button id="btnGoNext" class="btn-3d w-full py-3 rounded-2xl bg-gradient-to-r from-indigo-600 to-fuchsia-600 text-white font-game text-lg font-bold shadow-[0_4px_0_#3730a3] cursor-pointer">
@@ -343,28 +380,32 @@
     let myName = localStorage.getItem('ba_name') || '';
 
     const GAMES = [
-      { id: 'stack', name: 'Brainrot Stack', emoji: '🧱', players: '2P', color: 'from-sky-400 to-blue-600', desc: 'Pro physics tower' },
-      { id: 'ttt5', name: 'Big Tic-Tac-Toe', emoji: '⭕', players: '2P', color: 'from-indigo-400 to-violet-600', desc: '5×5 • Get 4 in a row' },
-      { id: 'ludo', name: 'Mini Ludo', emoji: '🎲', players: '2-4P', color: 'from-emerald-400 to-teal-600', desc: '4-color race & capture' },
-      { id: 'connect4', name: 'Connect 4', emoji: '🔴', players: '2P', color: 'from-rose-400 to-red-600', desc: '7×6 drop strategy' },
-      { id: 'dots', name: 'Dots & Boxes', emoji: '✏️', players: '2P', color: 'from-amber-400 to-orange-600', desc: '4×4 grid capture' },
-      { id: 'memory', name: 'Memory Match', emoji: '🃏', players: '2P', color: 'from-fuchsia-400 to-pink-600', desc: '4×4 vs smart bot' },
-      { id: 'rps', name: 'RPS Showdown', emoji: '✂️', players: '2P', color: 'from-cyan-400 to-sky-600', desc: 'Best of 5 duel' },
-      { id: 'tug', name: 'Tug of War', emoji: '🪢', players: '2P', color: 'from-orange-400 to-amber-600', desc: 'Rapid tap battle' },
+      { id: 'stack', name: 'Brainrot Stack', emoji: '🧱', players: '2P', color: 'from-sky-400 to-blue-600', desc: 'Physics tower & settle' },
+      { id: 'ttt5', name: 'Big Tic-Tac-Toe', emoji: '⭕', players: '2P', color: 'from-indigo-400 to-violet-600', desc: '5×5 • 4 in a row' },
+      { id: 'ludo', name: 'Mini Ludo', emoji: '🎲', players: '2-4P', color: 'from-emerald-400 to-teal-600', desc: 'Race to 20 & capture' },
+      { id: 'connect4', name: 'Connect 4', emoji: '🔴', players: '2P', color: 'from-rose-400 to-red-600', desc: '7×6 drop 4 in row' },
+      { id: 'dots', name: 'Dots & Boxes', emoji: '✏️', players: '2P', color: 'from-amber-400 to-orange-600', desc: 'Claim boxes for pts' },
+      { id: 'memory', name: 'Memory Match', emoji: '🃏', players: '2P', color: 'from-fuchsia-400 to-pink-600', desc: 'Match emoji pairs' },
+      { id: 'rps', name: 'RPS Showdown', emoji: '✂️', players: '2P', color: 'from-cyan-400 to-sky-600', desc: 'First to 3 wins' },
+      { id: 'tug', name: 'Tug of War', emoji: '🪢', players: '2P', color: 'from-orange-400 to-amber-600', desc: 'Rapid pull battle' },
       { id: 'reaction', name: 'Reaction Duel', emoji: '⚡', players: '2P', color: 'from-yellow-400 to-lime-600', desc: 'Tap on green!' },
       { id: 'math', name: 'Math Sprint', emoji: '➕', players: '2P', color: 'from-teal-400 to-emerald-600', desc: 'First to 5 wins' },
-      { id: 'simon', name: 'Simon Sequence', emoji: '🎨', players: '2P', color: 'from-purple-400 to-indigo-600', desc: 'Repeat the pattern' },
-      { id: 'speedtap', name: 'Speed Tap Arena', emoji: '👆', players: '2P', color: 'from-pink-400 to-rose-600', desc: '10s clicker blitz' },
-      { id: 'guess', name: 'Number Guess', emoji: '🔢', players: '2P', color: 'from-slate-500 to-slate-700', desc: '1–50 hi/lo duel' }
+      { id: 'simon', name: 'Simon Sequence', emoji: '🎨', players: '2P', color: 'from-purple-400 to-indigo-600', desc: 'Repeat 5 rounds' },
+      { id: 'speedtap', name: 'Speed Tap Blitz', emoji: '👆', players: '2P', color: 'from-pink-400 to-rose-600', desc: '10s tap challenge' },
+      { id: 'guess', name: 'Number Guess', emoji: '🔢', players: '2P', color: 'from-slate-500 to-slate-700', desc: '1–50 in 6 tries' }
     ];
 
-    let queue = []; // array of game IDs (max 10)
+    let hubQueue = [];
+    let pickerQueue = [];
     let activeQueue = [];
     let queueIndex = 0;
     let seriesScore = { you: 0, opp: 0 };
     let mode = 'bot'; // 'bot' | 'online'
-    let role = 'host';
+    let role = 'host'; // 'host' | 'guest'
     let roomId = null;
+    let controllerId = null;
+    let controllerName = '';
+    let opponentId = null;
     let opponentName = 'Pro Bot 🤖';
     let onlinePlayers = [];
     let activeChallengeRef = null;
@@ -372,8 +413,11 @@
     let sfxEnabled = true;
     let audioCtx = null;
     let activeCleanup = () => {};
+    let roomRef = null;
+    let suppressRemoteSync = false;
+    let lastGameOverResult = null;
 
-    // WebRTC Voice State
+    // WebRTC Voice State (strictly echo-free: localStream NEVER played locally)
     let peerConn = null;
     let dataChannel = null;
     let localStream = null;
@@ -381,7 +425,7 @@
     let signalRef = null;
 
     /* =========================================================================
-       2. SOUND & TOAST HELPERS
+       2. SOUND EFFECTS & TOASTS
        ========================================================================= */
     let toastTimer = null;
     function showToast(msg) {
@@ -393,10 +437,10 @@
       toastTimer = setTimeout(() => {
         el.classList.remove('opacity-100');
         el.classList.add('opacity-0');
-      }, 2200);
+      }, 2600);
     }
 
-    function playTone(freq, dur = 0.08, type = 'sine', vol = 0.07) {
+    function playTone(freq, dur = 0.09, type = 'sine', vol = 0.07) {
       if (!sfxEnabled) return;
       try {
         if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -411,19 +455,33 @@
         osc.start(); osc.stop(audioCtx.currentTime + dur);
       } catch (_) {}
     }
-    const sfxClick = () => playTone(520, 0.04, 'sine', 0.05);
-    const sfxWin = () => { playTone(523, 0.12); setTimeout(() => playTone(659, 0.12), 100); setTimeout(() => playTone(784, 0.24), 200); };
-    const sfxLose = () => { playTone(280, 0.15, 'sawtooth', 0.05); setTimeout(() => playTone(200, 0.26, 'sawtooth', 0.05), 140); };
+
+    const sfxClick = () => playTone(540, 0.045, 'sine', 0.05);
+    const sfxSelect = () => playTone(680, 0.08, 'triangle', 0.07);
+    const sfxWin = () => {
+      playTone(523.25, 0.12, 'triangle', 0.09);
+      setTimeout(() => playTone(659.25, 0.12, 'triangle', 0.09), 110);
+      setTimeout(() => playTone(783.99, 0.14, 'triangle', 0.09), 220);
+      setTimeout(() => playTone(1046.5, 0.28, 'triangle', 0.10), 340);
+    };
+    const sfxLose = () => {
+      playTone(300, 0.16, 'sawtooth', 0.05);
+      setTimeout(() => playTone(210, 0.28, 'sawtooth', 0.05), 150);
+    };
 
     function escapeHtml(s) {
       return String(s).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
     }
 
+    function isController() {
+      return mode !== 'online' || controllerId === myId;
+    }
+
     /* =========================================================================
-       3. NAVIGATION & ARCADE HUB
+       3. SCREEN NAVIGATION & LONG-PRESS HELPER
        ========================================================================= */
     function showScreen(id) {
-      ['screenName', 'screenHub', 'screenGame'].forEach(s => {
+      ['screenName', 'screenHub', 'screenPicker', 'screenGame'].forEach(s => {
         const el = document.getElementById(s);
         el.classList.add('hidden');
         el.classList.remove('flex');
@@ -433,18 +491,54 @@
       target.classList.add('flex');
     }
 
+    function attachPressHandlers(el, { onShortClick, onLongPress }) {
+      let timer = null;
+      let longFired = false;
+      let startX = 0, startY = 0;
+
+      const clear = () => {
+        if (timer) { clearTimeout(timer); timer = null; }
+      };
+
+      el.addEventListener('pointerdown', e => {
+        if (e.button !== undefined && e.button !== 0) return;
+        longFired = false;
+        startX = e.clientX;
+        startY = e.clientY;
+        clear();
+        timer = setTimeout(() => {
+          longFired = true;
+          if (onLongPress) onLongPress();
+        }, 420);
+      });
+
+      el.addEventListener('pointermove', e => {
+        if (!timer) return;
+        if (Math.hypot(e.clientX - startX, e.clientY - startY) > 12) clear();
+      });
+
+      el.addEventListener('pointerup', () => {
+        const wasLong = longFired;
+        clear();
+        if (!wasLong && onShortClick) onShortClick();
+      });
+
+      el.addEventListener('pointercancel', clear);
+      el.addEventListener('contextmenu', e => e.preventDefault());
+    }
+
     if (myName) document.getElementById('playerNameInput').value = myName;
 
     document.getElementById('btnEnterHub').addEventListener('click', () => {
       const val = document.getElementById('playerNameInput').value.trim();
-      if (!val) { showToast('Enter a nickname first!'); return; }
+      if (!val) { showToast('Enter your nickname first!'); return; }
       myName = val;
       localStorage.setItem('ba_name', myName);
       document.getElementById('myDisplayName').textContent = myName;
       document.getElementById('myAvatar').textContent = myName.charAt(0).toUpperCase();
       initFirebasePresence();
-      renderGamesGrid();
-      renderQueueUI();
+      renderHubGrid();
+      renderHubQueue();
       showScreen('screenHub');
     });
 
@@ -455,16 +549,19 @@
       showToast('Mode: Play vs Pro Bot 🤖');
     });
 
-    function renderGamesGrid() {
+    /* =========================================================================
+       4. HUB RENDERING & LONG-PRESS SELECTION
+       ========================================================================= */
+    function renderHubGrid() {
       const grid = document.getElementById('gamesGrid');
       grid.innerHTML = '';
       GAMES.forEach(g => {
-        const indices = [];
-        queue.forEach((qid, idx) => { if (qid === g.id) indices.push(idx + 1); });
+        const nums = [];
+        hubQueue.forEach((id, idx) => { if (id === g.id) nums.push(idx + 1); });
         const card = document.createElement('div');
-        card.className = `relative glass rounded-2xl p-3 flex flex-col justify-between cursor-pointer active:scale-95 transition border-2 ${indices.length ? 'border-fuchsia-500 ring-2 ring-fuchsia-300/60' : 'border-white/70'}`;
+        card.className = `relative glass rounded-2xl p-3 flex flex-col justify-between cursor-pointer active:scale-95 transition border-2 ${nums.length ? 'border-fuchsia-500 ring-2 ring-fuchsia-300/60' : 'border-white/75'}`;
         card.innerHTML = `
-          ${indices.length ? `<div class="absolute -top-2 -right-2 px-2 py-0.5 rounded-full bg-fuchsia-600 text-white text-[10px] font-extrabold shadow">#${indices.join(',#')}</div>` : ''}
+          ${nums.length ? `<div class="absolute -top-2 -right-2 px-2 py-0.5 rounded-full bg-fuchsia-600 text-white text-[10px] font-extrabold shadow">#${nums.join(', #')}</div>` : ''}
           <div>
             <div class="flex items-center justify-between mb-1.5">
               <div class="w-10 h-10 rounded-xl bg-gradient-to-br ${g.color} text-white flex items-center justify-center text-xl shadow">${g.emoji}</div>
@@ -473,35 +570,36 @@
             <div class="font-game text-sm font-bold text-slate-900 leading-tight">${g.name}</div>
             <div class="text-[10px] text-slate-600 font-medium mt-0.5">${g.desc}</div>
           </div>
-          <button class="play-now-btn mt-2.5 w-full py-1.5 rounded-xl bg-slate-900/90 text-white text-[11px] font-bold hover:bg-indigo-600 transition cursor-pointer">
-            Play Now
-          </button>
+          <div class="mt-2.5 text-[10px] font-bold text-indigo-700 bg-indigo-50 rounded-lg py-1 px-2 text-center">
+            Tap: Play • Hold: Queue
+          </div>
         `;
-        card.addEventListener('click', (e) => {
-          if (e.target.closest('.play-now-btn')) {
-            e.stopPropagation();
+        attachPressHandlers(card, {
+          onShortClick: () => {
             sfxClick();
             startPlaylist([g.id], 'bot', 'host', 'Pro Bot 🤖');
-            return;
+          },
+          onLongPress: () => {
+            if (hubQueue.length >= 10) { showToast('Max 10 games in queue!'); return; }
+            hubQueue.push(g.id);
+            sfxSelect();
+            showToast(`Added #${hubQueue.length} ${g.name}`);
+            renderHubGrid();
+            renderHubQueue();
           }
-          if (queue.length >= 10) { showToast('Queue max is 10 games!'); return; }
-          queue.push(g.id);
-          sfxClick();
-          renderGamesGrid();
-          renderQueueUI();
         });
         grid.appendChild(card);
       });
     }
 
-    function renderQueueUI() {
-      document.getElementById('queueCount').textContent = `${queue.length} / 10`;
+    function renderHubQueue() {
+      document.getElementById('queueCount').textContent = `${hubQueue.length} / 10`;
       const chips = document.getElementById('queueChips');
-      if (!queue.length) {
-        chips.innerHTML = `<span class="text-[11px] text-slate-500">Tap any game card above to build your playlist...</span>`;
+      if (!hubQueue.length) {
+        chips.innerHTML = `<span class="text-[11px] text-slate-500">Tap a game for instant play, or long-press cards to build 1, 2, 3...</span>`;
       } else {
         chips.innerHTML = '';
-        queue.forEach((qid, i) => {
+        hubQueue.forEach((qid, i) => {
           const g = GAMES.find(x => x.id === qid);
           const chip = document.createElement('span');
           chip.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-800 text-[11px] font-bold whitespace-nowrap';
@@ -509,36 +607,35 @@
           chips.appendChild(chip);
         });
       }
-      document.getElementById('btnStartQueue').disabled = queue.length === 0;
+      document.getElementById('btnStartQueue').disabled = hubQueue.length === 0;
     }
 
     document.getElementById('btnClearQueue').addEventListener('click', () => {
-      queue = [];
-      renderGamesGrid();
-      renderQueueUI();
-      showToast('Queue cleared');
+      hubQueue = [];
+      renderHubGrid();
+      renderHubQueue();
     });
 
     document.getElementById('btnStartQueue').addEventListener('click', () => {
-      if (!queue.length) return;
-      startPlaylist([...queue], 'bot', 'host', 'Pro Bot 🤖');
+      if (!hubQueue.length) return;
+      startPlaylist([...hubQueue], 'bot', 'host', 'Pro Bot 🤖');
     });
 
     document.getElementById('btnSendQueue').addEventListener('click', () => {
       const target = onlinePlayers[0];
       if (!target) { showToast('No friends online right now — try Pro Bot!'); return; }
-      const q = queue.length ? [...queue] : ['stack'];
-      sendChallenge(target.id, target.name, q);
+      sendConnectInvite(target.id, target.name);
     });
 
     /* =========================================================================
-       4. FIREBASE PRESENCE & CHALLENGE INVITES
+       5. FIREBASE PRESENCE, INVITES & SINGLE-CONTROLLER CONNECTION FLOW
        ========================================================================= */
     let presenceInit = false;
     function initFirebasePresence() {
       if (!db || presenceInit) return;
       presenceInit = true;
       const myRef = db.ref('presence/' + myId);
+
       db.ref('.info/connected').on('value', snap => {
         const ok = snap.val() === true;
         document.getElementById('firebaseStatusText').textContent = ok ? 'Online • Live' : 'Reconnecting...';
@@ -556,18 +653,15 @@
         document.getElementById('onlineCount').textContent = onlinePlayers.length;
         const bar = document.getElementById('onlineBar');
         if (!onlinePlayers.length) {
-          bar.innerHTML = `<div class="text-xs text-slate-500 px-2 py-1">No friends online yet — open on another phone or play Pro Bot!</div>`;
+          bar.innerHTML = `<div class="text-xs text-slate-500 px-2 py-1">No friends online yet — open in another window or play Pro Bot!</div>`;
           return;
         }
         bar.innerHTML = '';
         onlinePlayers.forEach(p => {
           const btn = document.createElement('button');
-          btn.className = 'shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/90 border border-white shadow-sm text-xs font-bold text-slate-800 cursor-pointer active:scale-95';
-          btn.innerHTML = `<span class="w-2 h-2 rounded-full ${p.status === 'in_game' ? 'bg-amber-400' : 'bg-emerald-500'}"></span><span>${escapeHtml(p.name)}</span><span class="text-indigo-600">⚔️</span>`;
-          btn.addEventListener('click', () => {
-            const q = queue.length ? [...queue] : ['stack'];
-            sendChallenge(p.id, p.name, q);
-          });
+          btn.className = 'shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/95 border border-white shadow-sm text-xs font-bold text-slate-800 cursor-pointer active:scale-95';
+          btn.innerHTML = `<span class="w-2 h-2 rounded-full ${p.status === 'in_game' ? 'bg-amber-400' : 'bg-emerald-500'}"></span><span>${escapeHtml(p.name)}</span><span class="text-indigo-600">🤝</span>`;
+          btn.addEventListener('click', () => sendConnectInvite(p.id, p.name));
           bar.appendChild(btn);
         });
       });
@@ -577,22 +671,22 @@
         if (!ch || ch.status !== 'pending') return;
         incomingChallenge = { id: snap.key, ...ch };
         document.getElementById('challengerName').textContent = ch.fromName || 'Friend';
-        document.getElementById('challengerQueueInfo').textContent = `${(ch.queue || ['stack']).length} game(s)`;
         document.getElementById('modalChallenge').classList.remove('hidden');
         document.getElementById('modalChallenge').classList.add('flex');
         playTone(620, 0.14);
       });
     }
 
-    function sendChallenge(targetId, targetName, gameQueue) {
+    function sendConnectInvite(targetId, targetName) {
       if (!db) { showToast('Firebase not ready'); return; }
       const newRoom = 'room_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
       const ref = db.ref('challenges/' + targetId).push();
       activeChallengeRef = ref;
-      document.getElementById('waitingText').textContent = `Inviting ${targetName} (${gameQueue.length} games)`;
+      document.getElementById('waitingText').textContent = `Connecting with ${targetName}...`;
       document.getElementById('modalWaiting').classList.remove('hidden');
       document.getElementById('modalWaiting').classList.add('flex');
-      ref.set({ fromId: myId, fromName: myName, roomId: newRoom, queue: gameQueue, status: 'pending' });
+
+      ref.set({ fromId: myId, fromName: myName, roomId: newRoom, status: 'pending' });
       ref.on('value', snap => {
         const v = snap.val();
         if (!v) return;
@@ -600,12 +694,12 @@
           ref.off();
           document.getElementById('modalWaiting').classList.add('hidden');
           document.getElementById('modalWaiting').classList.remove('flex');
-          startPlaylist(gameQueue, 'online', 'host', targetName, newRoom);
+          enterConnectedRoom(newRoom, 'host', myId, myName, targetId, targetName);
         } else if (v.status === 'declined') {
           ref.off(); ref.remove();
           document.getElementById('modalWaiting').classList.add('hidden');
           document.getElementById('modalWaiting').classList.remove('flex');
-          showToast(`${targetName} declined.`);
+          showToast(`${targetName} declined invite.`);
         }
       });
     }
@@ -630,43 +724,229 @@
       document.getElementById('modalChallenge').classList.add('hidden');
       document.getElementById('modalChallenge').classList.remove('flex');
       incomingChallenge = null;
-      startPlaylist(ch.queue || ['stack'], 'online', 'guest', ch.fromName || 'Friend', ch.roomId);
+      enterConnectedRoom(ch.roomId, 'guest', ch.fromId, ch.fromName || 'Host', myId, myName);
     });
 
     /* =========================================================================
-       5. WEBRTC LIVE VOICE CHAT (ECHO-CANCELLED, NO LOCAL PLAYBACK)
+       6. SINGLE-CONTROLLER LOCK AFTER CONNECTION & LIVE PICKER SYNC
+       ========================================================================= */
+    function enterConnectedRoom(targetRoom, myRole, hostId, hostName, guestId, guestName) {
+      mode = 'online';
+      role = myRole;
+      roomId = targetRoom;
+      opponentId = myRole === 'host' ? guestId : hostId;
+      opponentName = myRole === 'host' ? guestName : hostName;
+      pickerQueue = [];
+      seriesScore = { you: 0, opp: 0 };
+
+      if (db) db.ref(`presence/${myId}/status`).set('in_game');
+      initWebRTC(roomId, myRole);
+
+      roomRef = db.ref(`rooms/${roomId}`);
+      if (myRole === 'host') {
+        // Randomly elect ONE controller (50/50) once connected
+        const pickHost = Math.random() < 0.5;
+        const cId = pickHost ? hostId : guestId;
+        const cName = pickHost ? hostName : guestName;
+        roomRef.child('meta').set({
+          hostId, hostName, guestId, guestName,
+          controllerId: cId, controllerName: cName,
+          queue: [], launchTs: 0, exitEvent: null
+        });
+      }
+
+      roomRef.child('meta').on('value', snap => {
+        const meta = snap.val();
+        if (!meta) return;
+        controllerId = meta.controllerId;
+        controllerName = meta.controllerName;
+
+        if (meta.exitEvent && meta.exitEvent.byId !== myId) {
+          const byName = meta.exitEvent.byName || controllerName || 'Controller';
+          cleanupRoomAndVoice();
+          showToast(`Exited by ${byName}`);
+          showScreen('screenHub');
+          return;
+        }
+
+        if (Array.isArray(meta.queue)) {
+          suppressRemoteSync = true;
+          pickerQueue = [...meta.queue];
+          renderPickerUI();
+          suppressRemoteSync = false;
+        }
+
+        if (meta.launchTs && Array.isArray(meta.queue) && meta.queue.length > 0 && !meta.launchedHandled) {
+          roomRef.child('meta/launchedHandled').set(true);
+          startPlaylist([...meta.queue], 'online', myRole, opponentName, roomId);
+        }
+      });
+
+      renderPickerUI();
+      showScreen('screenPicker');
+    }
+
+    function syncPickerQueueToRoom(launchNow = false, customQueue = null) {
+      if (!db || !roomId || !isController() || suppressRemoteSync) return;
+      const q = customQueue || pickerQueue;
+      const updates = { queue: q };
+      if (launchNow) {
+        updates.launchTs = Date.now();
+        updates.launchedHandled = false;
+      }
+      roomRef.child('meta').update(updates);
+    }
+
+    function renderPickerUI() {
+      const iAmCtrl = isController();
+      document.getElementById('pickerRoomTitle').textContent = `Connected with ${opponentName}`;
+      const ctrlBadge = document.getElementById('pickerControllerBadge');
+      ctrlBadge.textContent = iAmCtrl
+        ? `Controller: YOU (${myName}) — Full Control`
+        : `Controller: ${controllerName} (Read-Only View)`;
+
+      document.getElementById('pickerInstructionText').textContent = iAmCtrl
+        ? 'Tap any game to start right away, OR long-press cards to select 1, 2, 3... then tap OK!'
+        : `${controllerName} is choosing games. Your screen updates live automatically.`;
+
+      // Hide/disable control buttons for non-controller
+      document.getElementById('btnPickerClear').classList.toggle('hidden', !iAmCtrl);
+      document.getElementById('btnPickerOkStart').classList.toggle('hidden', !iAmCtrl);
+      document.getElementById('btnPickerOkStart').disabled = pickerQueue.length === 0;
+
+      document.getElementById('pickerQueueCount').textContent = pickerQueue.length;
+      const chips = document.getElementById('pickerQueueChips');
+      if (!pickerQueue.length) {
+        chips.innerHTML = `<span class="text-[11px] text-slate-500">${iAmCtrl ? 'Long-press games to add numbers 1, 2, 3...' : 'Waiting for controller to pick games...'}</span>`;
+      } else {
+        chips.innerHTML = '';
+        pickerQueue.forEach((qid, i) => {
+          const g = GAMES.find(x => x.id === qid);
+          const sp = document.createElement('span');
+          sp.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-fuchsia-100 text-fuchsia-800 text-[11px] font-bold whitespace-nowrap';
+          sp.textContent = `${i + 1}. ${g ? g.emoji + ' ' + g.name : qid}`;
+          chips.appendChild(sp);
+        });
+      }
+
+      const grid = document.getElementById('pickerGamesGrid');
+      grid.innerHTML = '';
+      GAMES.forEach(g => {
+        const nums = [];
+        pickerQueue.forEach((id, idx) => { if (id === g.id) nums.push(idx + 1); });
+        const card = document.createElement('div');
+        card.className = `relative glass rounded-2xl p-3 flex flex-col justify-between transition border-2 ${nums.length ? 'border-fuchsia-500 ring-2 ring-fuchsia-300/60' : 'border-white/75'} ${iAmCtrl ? 'cursor-pointer active:scale-95' : 'opacity-90 pointer-events-none'}`;
+        card.innerHTML = `
+          ${nums.length ? `<div class="absolute -top-2 -right-2 px-2 py-0.5 rounded-full bg-fuchsia-600 text-white text-[10px] font-extrabold shadow">#${nums.join(', #')}</div>` : ''}
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <div class="w-10 h-10 rounded-xl bg-gradient-to-br ${g.color} text-white flex items-center justify-center text-xl shadow">${g.emoji}</div>
+              <span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-full bg-slate-900/10 text-slate-700">${g.players}</span>
+            </div>
+            <div class="font-game text-sm font-bold text-slate-900 leading-tight">${g.name}</div>
+            <div class="text-[10px] text-slate-600 font-medium mt-0.5">${g.desc}</div>
+          </div>
+          <div class="mt-2 text-[10px] font-bold text-center rounded-lg py-1 px-2 ${iAmCtrl ? 'bg-indigo-50 text-indigo-700' : 'bg-slate-100 text-slate-500'}">
+            ${iAmCtrl ? 'Tap: Play • Hold: Queue' : 'View Only'}
+          </div>
+        `;
+        if (iAmCtrl) {
+          attachPressHandlers(card, {
+            onShortClick: () => {
+              sfxClick();
+              pickerQueue = [g.id];
+              syncPickerQueueToRoom(true, [g.id]);
+              startPlaylist([g.id], 'online', role, opponentName, roomId);
+            },
+            onLongPress: () => {
+              if (pickerQueue.length >= 10) { showToast('Max 10 games!'); return; }
+              pickerQueue.push(g.id);
+              sfxSelect();
+              renderPickerUI();
+              syncPickerQueueToRoom(false);
+            }
+          });
+        }
+        grid.appendChild(card);
+      });
+    }
+
+    document.getElementById('btnPickerClear').addEventListener('click', () => {
+      if (!isController()) return;
+      pickerQueue = [];
+      renderPickerUI();
+      syncPickerQueueToRoom(false);
+    });
+
+    document.getElementById('btnPickerOkStart').addEventListener('click', () => {
+      if (!isController() || !pickerQueue.length) return;
+      syncPickerQueueToRoom(true, [...pickerQueue]);
+      startPlaylist([...pickerQueue], 'online', role, opponentName, roomId);
+    });
+
+    function broadcastControllerExit() {
+      if (mode === 'online' && db && roomRef && isController()) {
+        roomRef.child('meta/exitEvent').set({ byId: myId, byName: myName, ts: Date.now() });
+      }
+      cleanupRoomAndVoice();
+      showToast(`Exited by ${myName}`);
+      showScreen('screenHub');
+    }
+
+    document.getElementById('btnPickerBack').addEventListener('click', broadcastControllerExit);
+    document.getElementById('btnExitGame').addEventListener('click', broadcastControllerExit);
+    document.getElementById('btnGoHub').addEventListener('click', broadcastControllerExit);
+
+    function cleanupRoomAndVoice() {
+      activeCleanup();
+      activeCleanup = () => {};
+      cleanupWebRTC();
+      if (roomRef) { roomRef.off(); roomRef = null; }
+      if (db) db.ref(`presence/${myId}/status`).set('online');
+      document.getElementById('modalGameOver').classList.add('hidden');
+      document.getElementById('modalGameOver').classList.remove('flex');
+    }
+
+    /* =========================================================================
+       7. ECHO-FREE TWO-WAY WEBRTC VOICE CHAT + DATA CHANNEL
        ========================================================================= */
     async function setupLocalAudio() {
       try {
         localStream = await navigator.mediaDevices.getUserMedia({
-          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true,
+            googEchoCancellation: true,
+            googNoiseSuppression: true,
+            googAutoGainControl: true
+          },
           video: false
         });
         micEnabled = true;
         updateMicUI();
         return true;
       } catch (_) {
-        localStream = null; micEnabled = false; updateMicUI();
+        localStream = null;
+        micEnabled = false;
+        updateMicUI();
         return false;
       }
     }
 
     function updateMicUI() {
-      const btn = document.getElementById('btnMicToggle');
-      const dot = document.getElementById('micDot');
-      const lbl = document.getElementById('micLabel');
-      if (mode !== 'online') { btn.classList.add('hidden'); return; }
-      btn.classList.remove('hidden');
-      if (localStream && micEnabled) {
-        dot.className = 'w-2 h-2 rounded-full bg-emerald-500 voice-live';
-        lbl.textContent = 'On';
-      } else {
-        dot.className = 'w-2 h-2 rounded-full bg-rose-500';
-        lbl.textContent = localStream ? 'Muted' : 'Off';
-      }
+      const show = mode === 'online';
+      ['btnMicToggle', 'btnPickerMic'].forEach(id => {
+        const b = document.getElementById(id);
+        if (b) b.classList.toggle('hidden', !show);
+      });
+      const liveClass = (localStream && micEnabled) ? 'w-2 h-2 rounded-full bg-emerald-500 voice-live' : 'w-2 h-2 rounded-full bg-rose-500';
+      const txt = (localStream && micEnabled) ? 'Mic On' : (localStream ? 'Muted' : 'Off');
+      ['micDot', 'pickerMicDot'].forEach(id => { const el = document.getElementById(id); if (el) el.className = liveClass; });
+      ['micLabel', 'pickerMicLabel'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = txt; });
     }
 
-    document.getElementById('btnMicToggle').addEventListener('click', () => {
+    function toggleMic() {
       if (!localStream) {
         setupLocalAudio().then(ok => {
           if (ok && peerConn) localStream.getTracks().forEach(t => peerConn.addTrack(t, localStream));
@@ -674,10 +954,13 @@
         return;
       }
       micEnabled = !micEnabled;
-      localStream.getAudioTracks().forEach(t => t.enabled = micEnabled);
+      localStream.getAudioTracks().forEach(t => { t.enabled = micEnabled; });
       updateMicUI();
-      showToast(micEnabled ? 'Mic On 🎙️' : 'Mic Muted 🔇');
-    });
+      showToast(micEnabled ? 'Microphone On 🎙️' : 'Microphone Muted 🔇');
+    }
+
+    document.getElementById('btnMicToggle').addEventListener('click', toggleMic);
+    document.getElementById('btnPickerMic').addEventListener('click', toggleMic);
 
     document.getElementById('btnEnableVoice').addEventListener('click', () => {
       document.getElementById('remoteAudio').play().then(() => {
@@ -692,80 +975,123 @@
         : 'w-2.5 h-2.5 rounded-full bg-slate-400 shrink-0';
     }
 
+    function sendDC(payload) {
+      try {
+        if (dataChannel && dataChannel.readyState === 'open') {
+          dataChannel.send(JSON.stringify(payload));
+        }
+      } catch (_) {}
+    }
+
+    let dcListener = null;
+
     async function initWebRTC(targetRoom, myRole) {
       setConnDot('connecting');
       await setupLocalAudio();
-      peerConn = new RTCPeerConnection({
-        iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }]
-      });
-      if (localStream) localStream.getTracks().forEach(t => peerConn.addTrack(t, localStream));
 
-      // ONLY attach remote audio stream to #remoteAudio (never localStream!)
+      peerConn = new RTCPeerConnection({
+        iceServers: [
+          { urls: 'stun:stun.l.google.com:19302' },
+          { urls: 'stun:stun1.l.google.com:19302' }
+        ]
+      });
+
+      // Send ONLY local mic tracks over WebRTC; NEVER attach localStream to any <audio> element.
+      if (localStream) {
+        localStream.getTracks().forEach(track => peerConn.addTrack(track, localStream));
+      }
+
+      // Play ONLY remote peer's audio track on #remoteAudio.
       peerConn.ontrack = e => {
-        const a = document.getElementById('remoteAudio');
-        if (a.srcObject !== e.streams[0]) {
-          a.srcObject = e.streams[0];
-          a.play().catch(() => document.getElementById('btnEnableVoice').classList.remove('hidden'));
+        const audioEl = document.getElementById('remoteAudio');
+        const remoteStream = (e.streams && e.streams[0]) ? e.streams[0] : new MediaStream([e.track]);
+        audioEl.muted = false;
+        audioEl.volume = 1.0;
+        if (audioEl.srcObject !== remoteStream) {
+          audioEl.srcObject = remoteStream;
         }
+        audioEl.play().catch(() => {
+          document.getElementById('btnEnableVoice').classList.remove('hidden');
+        });
       };
 
       signalRef = db.ref(`rooms/${targetRoom}/signal`);
       const myIce = signalRef.child(myRole === 'host' ? 'hostIce' : 'guestIce');
       const otherIce = signalRef.child(myRole === 'host' ? 'guestIce' : 'hostIce');
-      peerConn.onicecandidate = e => { if (e.candidate) myIce.push(e.candidate.toJSON()); };
+
+      peerConn.onicecandidate = e => {
+        if (e.candidate) myIce.push(e.candidate.toJSON());
+      };
+
       peerConn.onconnectionstatechange = () => {
         if (peerConn.connectionState === 'connected') setConnDot('connected');
       };
 
-      const attachDC = dc => {
+      const bindDC = dc => {
         dataChannel = dc;
         dc.onopen = () => setConnDot('connected');
+        dc.onmessage = ev => {
+          if (!dcListener) return;
+          try { dcListener(JSON.parse(ev.data)); } catch (_) {}
+        };
       };
 
       if (myRole === 'host') {
-        attachDC(peerConn.createDataChannel('arcade', { ordered: true }));
-        const offer = await peerConn.createOffer();
+        bindDC(peerConn.createDataChannel('arcade', { ordered: true }));
+        const offer = await peerConn.createOffer({ offerToReceiveAudio: true });
         await peerConn.setLocalDescription(offer);
         await signalRef.child('offer').set({ type: offer.type, sdp: offer.sdp });
         signalRef.child('answer').on('value', async snap => {
           const ans = snap.val();
-          if (ans && peerConn && !peerConn.currentRemoteDescription) await peerConn.setRemoteDescription(new RTCSessionDescription(ans));
+          if (ans && peerConn && !peerConn.currentRemoteDescription) {
+            await peerConn.setRemoteDescription(new RTCSessionDescription(ans));
+          }
         });
       } else {
-        peerConn.ondatachannel = e => attachDC(e.channel);
+        peerConn.ondatachannel = e => bindDC(e.channel);
         signalRef.child('offer').on('value', async snap => {
           const off = snap.val();
           if (off && peerConn && !peerConn.currentRemoteDescription) {
             await peerConn.setRemoteDescription(new RTCSessionDescription(off));
-            const ans = await peerConn.createAnswer();
+            const ans = await peerConn.createAnswer({ offerToReceiveAudio: true });
             await peerConn.setLocalDescription(ans);
             await signalRef.child('answer').set({ type: ans.type, sdp: ans.sdp });
           }
         });
       }
+
       otherIce.on('child_added', async snap => {
         const c = snap.val();
-        if (c && peerConn) { try { await peerConn.addIceCandidate(new RTCIceCandidate(c)); } catch (_) {} }
+        if (c && peerConn) {
+          try { await peerConn.addIceCandidate(new RTCIceCandidate(c)); } catch (_) {}
+        }
       });
     }
 
     function cleanupWebRTC() {
+      dcListener = null;
       if (dataChannel) { try { dataChannel.close(); } catch (_) {} dataChannel = null; }
       if (peerConn) { try { peerConn.close(); } catch (_) {} peerConn = null; }
       if (localStream) { localStream.getTracks().forEach(t => t.stop()); localStream = null; }
       if (signalRef) { signalRef.off(); signalRef = null; }
-      document.getElementById('remoteAudio').srcObject = null;
+      const audioEl = document.getElementById('remoteAudio');
+      audioEl.srcObject = null;
       document.getElementById('btnEnableVoice').classList.add('hidden');
       setConnDot('offline');
     }
 
     /* =========================================================================
-       6. PLAYLIST & GAME ORCHESTRATOR
+       8. PLAYLIST, SERIES POINTS & ANIMATED WINNER POP-UPS
        ========================================================================= */
     function setTurnPill(text, isYou = true) {
       const p = document.getElementById('turnPill');
       p.textContent = text;
       p.className = `px-3 py-1 rounded-full text-[11px] font-extrabold shadow-md text-white whitespace-nowrap ${isYou ? 'bg-emerald-500' : 'bg-indigo-600'}`;
+    }
+
+    function updateHudProgress() {
+      document.getElementById('hudQueueProgress').textContent =
+        `Game ${queueIndex + 1}/${activeQueue.length} • Pts: ${seriesScore.you}-${seriesScore.opp}`;
     }
 
     function startPlaylist(gameIds, playMode, myRole, oppName, targetRoom = null) {
@@ -778,21 +1104,21 @@
       roomId = targetRoom;
       document.getElementById('hudOpponent').textContent = oppName;
       updateMicUI();
+      updateHudProgress();
       showScreen('screenGame');
-      if (mode === 'online' && roomId) {
-        if (db) db.ref(`presence/${myId}/status`).set('in_game');
-        initWebRTC(roomId, myRole);
-      }
       launchCurrentGame();
     }
 
     function launchCurrentGame() {
       activeCleanup();
       activeCleanup = () => {};
+      dcListener = null;
+      lastGameOverResult = null;
       document.getElementById('modalGameOver').classList.add('hidden');
       document.getElementById('modalGameOver').classList.remove('flex');
+
       const gid = activeQueue[queueIndex];
-      document.getElementById('hudQueueProgress').textContent = `Game ${queueIndex + 1} / ${activeQueue.length}`;
+      updateHudProgress();
 
       const stackWrap = document.getElementById('stackContainer');
       const domArea = document.getElementById('domGameArea');
@@ -815,45 +1141,81 @@
     }
 
     function finishGame(result, desc = '') {
-      if (result === 'win') { seriesScore.you++; sfxWin(); }
-      else if (result === 'lose') { seriesScore.opp++; sfxLose(); }
-      else playTone(400, 0.15);
+      if (lastGameOverResult) return;
+      lastGameOverResult = result;
 
-      document.getElementById('goEmoji').textContent = result === 'win' ? '🏆' : result === 'lose' ? '🤖' : '🤝';
-      document.getElementById('goTitle').textContent = result === 'win' ? 'You Win!' : result === 'lose' ? 'Pro Bot Wins!' : 'Draw!';
-      document.getElementById('goDesc').textContent = desc;
+      if (result === 'win') seriesScore.you += 1;
+      else if (result === 'lose') seriesScore.opp += 1;
+
+      updateHudProgress();
+      const isFinalGame = queueIndex >= activeQueue.length - 1;
+
+      let winnerName = 'Tie Round';
+      if (isFinalGame) {
+        if (seriesScore.you > seriesScore.opp) winnerName = myName || 'You';
+        else if (seriesScore.opp > seriesScore.you) winnerName = opponentName;
+        else winnerName = 'Series Tie!';
+      } else {
+        if (result === 'win') winnerName = myName || 'You';
+        else if (result === 'lose') winnerName = opponentName;
+      }
+
+      const wonOverall = isFinalGame ? (seriesScore.you >= seriesScore.opp) : (result === 'win');
+      if (wonOverall) sfxWin(); else sfxLose();
+
+      document.getElementById('goBadge').textContent = isFinalGame
+        ? `🏆 Final Series Champion (${activeQueue.length} Games)`
+        : `Game ${queueIndex + 1} of ${activeQueue.length} • +1 Pt Awarded`;
+      document.getElementById('goEmoji').textContent = isFinalGame ? '👑' : (result === 'win' ? '🏆' : result === 'lose' ? '🎉' : '🤝');
+      document.getElementById('goTitle').textContent = winnerName;
+      document.getElementById('goDesc').textContent = isFinalGame
+        ? `Final Score: ${myName || 'You'} ${seriesScore.you} — ${seriesScore.opp} ${opponentName}`
+        : desc;
+
+      document.getElementById('sbLabel1').textContent = myName || 'You';
+      document.getElementById('sbLabel2').textContent = opponentName;
       document.getElementById('sbYou').textContent = seriesScore.you;
       document.getElementById('sbOpp').textContent = seriesScore.opp;
 
-      const hasNext = queueIndex < activeQueue.length - 1;
-      document.getElementById('btnGoNext').textContent = hasNext ? `Next Game (${queueIndex + 2}/${activeQueue.length}) ▶` : 'Replay Series ↻';
+      const btnNext = document.getElementById('btnGoNext');
+      if (!isFinalGame) {
+        btnNext.textContent = `Next Game (${queueIndex + 2}/${activeQueue.length}) ▶`;
+      } else {
+        btnNext.textContent = isController() ? 'Pick New Games ↻' : 'Back to Game Picker';
+      }
+
       document.getElementById('modalGameOver').classList.remove('hidden');
       document.getElementById('modalGameOver').classList.add('flex');
     }
 
     document.getElementById('btnGoNext').addEventListener('click', () => {
-      if (queueIndex < activeQueue.length - 1) queueIndex++;
-      else { queueIndex = 0; seriesScore = { you: 0, opp: 0 }; }
-      launchCurrentGame();
+      if (queueIndex < activeQueue.length - 1) {
+        queueIndex++;
+        launchCurrentGame();
+      } else if (mode === 'online') {
+        activeCleanup();
+        activeCleanup = () => {};
+        document.getElementById('modalGameOver').classList.add('hidden');
+        document.getElementById('modalGameOver').classList.remove('flex');
+        if (isController() && roomRef) {
+          roomRef.child('meta').update({ queue: [], launchTs: 0, launchedHandled: false });
+        }
+        renderPickerUI();
+        showScreen('screenPicker');
+      } else {
+        queueIndex = 0;
+        seriesScore = { you: 0, opp: 0 };
+        launchCurrentGame();
+      }
     });
 
-    function exitToHub() {
-      activeCleanup();
-      cleanupWebRTC();
-      if (db) db.ref(`presence/${myId}/status`).set('online');
-      document.getElementById('modalGameOver').classList.add('hidden');
-      document.getElementById('modalGameOver').classList.remove('flex');
-      showScreen('screenHub');
-    }
-    document.getElementById('btnExitGame').addEventListener('click', exitToHub);
-    document.getElementById('btnGoHub').addEventListener('click', exitToHub);
     document.getElementById('btnSfxToggle').addEventListener('click', () => {
       sfxEnabled = !sfxEnabled;
       document.getElementById('btnSfxToggle').textContent = sfxEnabled ? '🔊' : '🔇';
     });
 
     /* =========================================================================
-       7. GAME 1: BRAINROT STACK (PRO PHYSICS + SETTLE WAIT + SMART PRO BOT)
+       9. GAME 1: BRAINROT STACK (LIVE AIM STREAM + SETTLE WAIT + STRICT TURN)
        ========================================================================= */
     const CHARACTERS = [
       { id: 'shark', name: 'Shark-Sneaker', verts: [{x:-40,y:12},{x:-36,y:-12},{x:-8,y:-20},{x:20,y:-14},{x:42,y:-2},{x:40,y:16},{x:-10,y:18}],
@@ -896,61 +1258,74 @@
       Matter.Runner.run(runner, engine);
 
       let pieces = [];
-      let turn = 'you';
+      // In online mode, host starts turn; in bot mode, player starts turn
+      let turn = (mode === 'online') ? (role === 'host' ? 'me' : 'opp') : 'me';
       let active = CHARACTERS[Math.floor(Math.random() * CHARACTERS.length)];
       let aimX = W / 2, aimA = 0;
       let waitingSettle = false, settleStableTime = 0, settleElapsed = 0;
       let alive = true, raf = 0, dragging = false;
+      let lastAimSent = 0;
 
-      const updateBadge = () => {
+      const syncHudTurn = () => {
         document.getElementById('pieceBadge').textContent = active.name;
-        setTurnPill(turn === 'you' ? 'Your Turn' : 'Pro Bot Turn', turn === 'you');
+        const isMyTurn = turn === 'me';
+        document.getElementById('stackControls').style.opacity = isMyTurn && !waitingSettle ? '1' : '0.45';
+        if (waitingSettle) {
+          setTurnPill('Tower Settling...', false);
+        } else if (isMyTurn) {
+          setTurnPill('Your Turn', true);
+        } else {
+          setTurnPill(`${opponentName}'s Turn`, false);
+        }
       };
-      updateBadge();
+      syncHudTurn();
 
-      const dropPiece = (x, a) => {
+      const spawnDrop = (chId, x, a) => {
         if (waitingSettle || !alive) return;
+        const ch = CHARACTERS.find(c => c.id === chId) || CHARACTERS[0];
+        active = ch;
         const clampedX = Math.max(W/2 - PW/2 + 25, Math.min(W/2 + PW/2 - 25, x));
-        const body = Matter.Bodies.fromVertices(clampedX, SY, [active.verts], {
-          friction: 0.95,
-          frictionStatic: 1.0,
-          frictionAir: 0.04,
-          restitution: 0.02,
-          density: 0.0032
+        const body = Matter.Bodies.fromVertices(clampedX, SY, [ch.verts], {
+          friction: 0.95, frictionStatic: 1.0, frictionAir: 0.04, restitution: 0.02, density: 0.0032
         }, true);
         Matter.Body.setAngle(body, a);
         Matter.World.add(engine.world, body);
-        pieces.push({ ch: active, body });
+        pieces.push({ ch, body });
         waitingSettle = true;
         settleStableTime = 0;
         settleElapsed = 0;
         document.getElementById('settleBadge').classList.remove('hidden');
+        syncHudTurn();
         playTone(300, 0.09, 'triangle');
       };
 
-      const computeProBotMove = () => {
-        // Smart center-of-mass & highest stable surface scan
-        if (!pieces.length) return { x: W / 2, a: 0 };
-        let bestX = W / 2, bestA = 0, bestScore = -1e9;
-        for (const candX of [W/2 - 80, W/2 - 50, W/2 - 20, W/2, W/2 + 20, W/2 + 50, W/2 + 80]) {
-          for (const candA of [0, Math.PI/2, -Math.PI/2]) {
-            let supportCount = 0;
-            let avgY = PY;
-            pieces.forEach(p => {
-              const dx = Math.abs(p.body.position.x - candX);
-              if (dx < 44) { supportCount++; avgY = Math.min(avgY, p.body.position.y); }
-            });
-            const centerBonus = -Math.abs(candX - W/2) * 0.6;
-            const flatBonus = candA === 0 ? 18 : 0;
-            const score = supportCount * 24 + centerBonus + flatBonus - (PY - avgY) * 0.12;
-            if (score > bestScore) { bestScore = score; bestX = candX; bestA = candA; }
-          }
-        }
-        return { x: bestX, a: bestA };
+      const sendAimStream = () => {
+        if (mode !== 'online' || turn !== 'me' || waitingSettle) return;
+        const now = performance.now();
+        if (now - lastAimSent < 45) return;
+        lastAimSent = now;
+        const payload = { game: 'stack', type: 'aim', chId: active.id, x: aimX, a: aimA };
+        sendDC(payload);
+        if (db && roomRef) roomRef.child('live/stack').set({ ...payload, by: myId, ts: Date.now() });
       };
 
-      const onRotate = () => { if (turn === 'you' && !waitingSettle) { aimA += Math.PI / 4; sfxClick(); } };
-      const onDrop = () => { if (turn === 'you' && !waitingSettle) dropPiece(aimX, aimA); };
+      const onRotate = () => {
+        if (turn === 'me' && !waitingSettle) {
+          aimA += Math.PI / 4;
+          sfxClick();
+          sendAimStream();
+        }
+      };
+
+      const onDrop = () => {
+        if (turn === 'me' && !waitingSettle) {
+          const dropData = { game: 'stack', type: 'drop', chId: active.id, x: aimX, a: aimA, by: myId, ts: Date.now() };
+          sendDC(dropData);
+          if (db && roomRef) roomRef.child('live/stack').set(dropData);
+          spawnDrop(active.id, aimX, aimA);
+        }
+      };
+
       document.getElementById('btnStackRotate').onclick = onRotate;
       document.getElementById('btnStackDrop').onclick = onDrop;
 
@@ -961,12 +1336,64 @@
         const ox = (canvas.width - W * sc) / 2;
         return Math.max(55, Math.min(W - 55, (((cx - rect.left) * dpr) - ox) / sc));
       };
-      const onDown = e => { if (turn === 'you' && !waitingSettle) { dragging = true; aimX = toWorldX(e.clientX); } };
-      const onMove = e => { if (dragging && turn === 'you' && !waitingSettle) aimX = toWorldX(e.clientX); };
+
+      const onDown = e => {
+        if (turn === 'me' && !waitingSettle) {
+          dragging = true;
+          aimX = toWorldX(e.clientX);
+          sendAimStream();
+        }
+      };
+      const onMove = e => {
+        if (dragging && turn === 'me' && !waitingSettle) {
+          aimX = toWorldX(e.clientX);
+          sendAimStream();
+        }
+      };
       const onUp = () => { dragging = false; };
+
       canvas.addEventListener('pointerdown', onDown);
       window.addEventListener('pointermove', onMove);
       window.addEventListener('pointerup', onUp);
+
+      // Receive opponent's live movement & drop
+      const handleRemoteStackMsg = msg => {
+        if (!msg || msg.game !== 'stack' || msg.by === myId || !alive) return;
+        if (msg.type === 'aim' && turn === 'opp' && !waitingSettle) {
+          const ch = CHARACTERS.find(c => c.id === msg.chId);
+          if (ch) active = ch;
+          aimX = msg.x;
+          aimA = msg.a;
+          document.getElementById('pieceBadge').textContent = active.name;
+        } else if (msg.type === 'drop' && turn === 'opp' && !waitingSettle) {
+          aimX = msg.x;
+          aimA = msg.a;
+          spawnDrop(msg.chId, msg.x, msg.a);
+        }
+      };
+
+      dcListener = handleRemoteStackMsg;
+      let liveStackRef = null;
+      if (mode === 'online' && db && roomRef) {
+        liveStackRef = roomRef.child('live/stack');
+        liveStackRef.on('value', snap => handleRemoteStackMsg(snap.val()));
+      }
+
+      const computeProBotMove = () => {
+        if (!pieces.length) return { x: W / 2, a: 0 };
+        let bestX = W / 2, bestA = 0, bestScore = -1e9;
+        for (const candX of [W/2 - 75, W/2 - 45, W/2 - 15, W/2, W/2 + 15, W/2 + 45, W/2 + 75]) {
+          for (const candA of [0, Math.PI/2, -Math.PI/2]) {
+            let support = 0, topY = PY;
+            pieces.forEach(p => {
+              if (Math.abs(p.body.position.x - candX) < 42) { support++; topY = Math.min(topY, p.body.position.y); }
+            });
+            const sc = support * 24 - Math.abs(candX - W/2) * 0.6 + (candA === 0 ? 18 : 0) - (PY - topY) * 0.1;
+            if (sc > bestScore) { bestScore = sc; bestX = candX; bestA = candA; }
+          }
+        }
+        return { x: bestX, a: bestA };
+      };
 
       let last = performance.now();
       const loop = now => {
@@ -974,54 +1401,62 @@
         const dt = Math.min((now - last) / 1000, 0.05);
         last = now;
 
-        // Check fall off platform
         for (const p of pieces) {
           if (p.body.position.y > H + 70) {
             alive = false;
-            finishGame(turn === 'you' ? 'lose' : 'win', `Tower fell after ${pieces.length} pieces!`);
+            finishGame(turn === 'me' ? 'lose' : 'win', `Piece fell after ${pieces.length} drops!`);
             return;
           }
         }
 
-        // Wait until ALL stacked bodies are settled before advancing turn
+        // Strict settle check: wait until tower stops moving before switching turn
         if (waitingSettle) {
           settleElapsed += dt;
-          const allSlow = pieces.every(p => Math.hypot(p.body.velocity.x, p.body.velocity.y) < 0.15 && Math.abs(p.body.angularVelocity) < 0.06);
-          if (allSlow) settleStableTime += dt;
+          const settled = pieces.every(p =>
+            Math.hypot(p.body.velocity.x, p.body.velocity.y) < 0.14 &&
+            Math.abs(p.body.angularVelocity) < 0.05
+          );
+          if (settled) settleStableTime += dt;
           else settleStableTime = 0;
 
-          if (settleStableTime > 0.45 || settleElapsed > 4.2) {
+          if (settleStableTime > 0.48 || settleElapsed > 4.2) {
             waitingSettle = false;
             document.getElementById('settleBadge').classList.add('hidden');
-            turn = turn === 'you' ? 'bot' : 'you';
+            turn = turn === 'me' ? 'opp' : 'me';
             active = CHARACTERS[Math.floor(Math.random() * CHARACTERS.length)];
-            aimX = W / 2; aimA = 0;
-            updateBadge();
-            if (turn === 'bot') {
+            aimX = W / 2;
+            aimA = 0;
+            syncHudTurn();
+
+            if (mode === 'bot' && turn === 'opp') {
               const mv = computeProBotMove();
-              setTimeout(() => { if (alive && turn === 'bot') { aimX = mv.x; aimA = mv.a; dropPiece(mv.x, mv.a); } }, 550);
+              setTimeout(() => {
+                if (alive && turn === 'opp' && !waitingSettle) {
+                  aimX = mv.x; aimA = mv.a;
+                  spawnDrop(active.id, mv.x, mv.a);
+                }
+              }, 550);
             }
           }
         }
 
-        // Render
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         const sc = Math.min(canvas.width / W, canvas.height / H);
         const ox = (canvas.width - W * sc) / 2;
         const oy = (canvas.height - H * sc) / 2;
         ctx.save(); ctx.translate(ox, oy); ctx.scale(sc, sc);
 
-        // Platform
         ctx.fillStyle = '#92400e'; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 4;
         ctx.beginPath(); ctx.roundRect(W/2 - PW/2, PY - PH/2, PW, PH, 10); ctx.fill(); ctx.stroke();
         ctx.fillStyle = '#84cc16';
         ctx.beginPath(); ctx.roundRect(W/2 - PW/2 + 2, PY - PH/2, PW - 4, 8, 6); ctx.fill();
 
         if (!waitingSettle) {
-          ctx.save(); ctx.setLineDash([6,6]); ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 2;
+          ctx.save(); ctx.setLineDash([6,6]); ctx.strokeStyle = 'rgba(255,255,255,0.65)'; ctx.lineWidth = 2;
           ctx.beginPath(); ctx.moveTo(aimX, SY); ctx.lineTo(aimX, PY - 12); ctx.stroke(); ctx.restore();
           ctx.save(); ctx.translate(aimX, SY); ctx.rotate(aimA); active.draw(ctx); ctx.restore();
         }
+
         for (const p of pieces) {
           ctx.save(); ctx.translate(p.body.position.x, p.body.position.y); ctx.rotate(p.body.angle); p.ch.draw(ctx); ctx.restore();
         }
@@ -1039,96 +1474,124 @@
         canvas.removeEventListener('pointerdown', onDown);
         window.removeEventListener('pointermove', onMove);
         window.removeEventListener('pointerup', onUp);
+        if (liveStackRef) liveStackRef.off();
         document.getElementById('settleBadge').classList.add('hidden');
       };
     }
 
     /* =========================================================================
-       8. GAME 2: BIG TIC-TAC-TOE (5x5, 4 IN A ROW, SMART PRO BOT)
+       10. OTHER 12 GAMES (WITH TURN / MOVE SYNC IN ONLINE MODE)
        ========================================================================= */
+    function bindSyncedMove(gameKey, onRemoteMove) {
+      dcListener = msg => {
+        if (msg && msg.game === gameKey && msg.by !== myId) onRemoteMove(msg);
+      };
+      let ref = null;
+      if (mode === 'online' && db && roomRef) {
+        ref = roomRef.child(`moves/${gameKey}`);
+        ref.on('child_added', snap => {
+          const m = snap.val();
+          if (m && m.by !== myId) onRemoteMove(m);
+        });
+      }
+      const emitMove = data => {
+        if (mode !== 'online') return;
+        const payload = { game: gameKey, by: myId, ts: Date.now(), ...data };
+        sendDC(payload);
+        if (ref) ref.push(payload);
+      };
+      return {
+        emitMove,
+        cleanup: () => { if (ref) ref.off(); }
+      };
+    }
+
     function startTTT5(root) {
       const N = 5, NEED = 4;
       let board = Array(N * N).fill('');
-      let turn = 'X', over = false;
-      setTurnPill('Your Turn (X)', true);
+      let myTurn = (mode === 'online') ? (role === 'host') : true;
+      let over = false;
+      setTurnPill(myTurn ? 'Your Turn (X)' : `${opponentName}'s Turn`, myTurn);
 
       const box = document.createElement('div');
       box.className = 'glass rounded-3xl p-4 w-full max-w-sm text-center';
       box.innerHTML = `<div class="font-game text-xl font-bold text-slate-900 mb-1">Big Tic-Tac-Toe</div>
-        <div class="text-xs text-slate-600 mb-3">Get 4 in a row to win!</div>
+        <div class="text-xs text-slate-600 mb-3">4 in a row wins!</div>
         <div class="grid grid-cols-5 gap-1.5" id="tttGrid"></div>`;
       root.appendChild(box);
       const grid = box.querySelector('#tttGrid');
 
+      const sync = bindSyncedMove('ttt5', m => {
+        if (!over && !board[m.idx]) applyMove(m.idx, m.sym, false);
+      });
+
       const checkWin = (b, sym) => {
         const dirs = [[1,0],[0,1],[1,1],[1,-1]];
-        for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
-          for (const [dr, dc] of dirs) {
-            let cnt = 0;
-            for (let k = 0; k < NEED; k++) {
-              const nr = r + dr*k, nc = c + dc*k;
-              if (nr>=0 && nr<N && nc>=0 && nc<N && b[nr*N+nc] === sym) cnt++;
-            }
-            if (cnt === NEED) return true;
-          }
+        for (let r=0;r<N;r++) for (let c=0;c<N;c++) for (const [dr,dc] of dirs) {
+          let k=0;
+          for (let i=0;i<NEED;i++){ const nr=r+dr*i, nc=c+dc*i; if(nr>=0&&nr<N&&nc>=0&&nc<N&&b[nr*N+nc]===sym) k++; }
+          if (k===NEED) return true;
         }
         return false;
       };
 
-      const botMove = () => {
-        const empties = board.map((v,i)=>v===''?i:-1).filter(i=>i>=0);
-        if (!empties.length) { over = true; finishGame('draw', 'Board full!'); return; }
-        for (const i of empties) { board[i]='O'; if (checkWin(board,'O')) return place(i,'O'); board[i]=''; }
-        for (const i of empties) { board[i]='X'; if (checkWin(board,'X')) { board[i]=''; return place(i,'O'); } board[i]=''; }
-        const centerPref = empties.sort((a,b) => Math.hypot(Math.floor(a/5)-2, a%5-2) - Math.hypot(Math.floor(b/5)-2, b%5-2));
-        place(centerPref[0], 'O');
-      };
-
-      const place = (i, sym) => {
-        if (over || board[i]) return;
-        board[i] = sym;
-        render();
+      const applyMove = (idx, sym, isLocal) => {
+        if (over || board[idx]) return;
+        board[idx] = sym;
         sfxClick();
-        if (checkWin(board, sym)) { over = true; finishGame(sym === 'X' ? 'win' : 'lose', sym === 'X' ? '4 in a row!' : 'Pro Bot got 4 in a row!'); return; }
-        if (!board.includes('')) { over = true; finishGame('draw', 'Tie game!'); return; }
-        turn = sym === 'X' ? 'O' : 'X';
-        setTurnPill(turn === 'X' ? 'Your Turn (X)' : 'Pro Bot...', turn === 'X');
-        if (turn === 'O') setTimeout(botMove, 350);
+        render();
+        if (isLocal) sync.emitMove({ idx, sym });
+
+        if (checkWin(board, sym)) {
+          over = true;
+          finishGame(isLocal ? 'win' : 'lose', `${isLocal ? myName : opponentName} got 4 in a row!`);
+          return;
+        }
+        if (!board.includes('')) { over = true; finishGame('draw', 'Draw board!'); return; }
+
+        myTurn = !isLocal;
+        setTurnPill(myTurn ? 'Your Turn' : `${opponentName}'s Turn`, myTurn);
+
+        if (mode === 'bot' && !myTurn) {
+          setTimeout(() => {
+            if (over) return;
+            const empties = board.map((v,i)=>v===''?i:-1).filter(i=>i>=0);
+            for (const i of empties) { board[i]='O'; if(checkWin(board,'O')) return applyMove(i,'O',false); board[i]=''; }
+            for (const i of empties) { board[i]='X'; if(checkWin(board,'X')){ board[i]=''; return applyMove(i,'O',false); } board[i]=''; }
+            applyMove(empties[Math.floor(Math.random()*empties.length)], 'O', false);
+          }, 350);
+        }
       };
 
       const render = () => {
         grid.innerHTML = '';
         board.forEach((v, i) => {
           const btn = document.createElement('button');
-          btn.className = `aspect-square rounded-xl font-game text-2xl font-bold shadow-sm border border-white cursor-pointer ${v==='X'?'bg-indigo-100 text-indigo-700':v==='O'?'bg-rose-100 text-rose-600':'bg-white/90 hover:bg-white'}`;
+          btn.className = `aspect-square rounded-xl font-game text-2xl font-bold shadow-sm border border-white cursor-pointer ${v==='X'?'bg-indigo-100 text-indigo-700':v==='O'?'bg-rose-100 text-rose-600':'bg-white/90'}`;
           btn.textContent = v;
-          btn.onclick = () => { if (turn === 'X') place(i, 'X'); };
+          btn.onclick = () => { if (myTurn && !over && !v) applyMove(i, (mode==='online' && role==='guest') ? 'O' : 'X', true); };
           grid.appendChild(btn);
         });
       };
       render();
-      return () => { over = true; };
+      return () => { over = true; sync.cleanup(); };
     }
 
-    /* =========================================================================
-       9. GAME 3: MINI LUDO (2-4 PLAYER TRACK + DICE + BOT)
-       ========================================================================= */
     function startMiniLudo(root) {
       const TRACK = 20;
       const players = [
-        { name: 'You', color: '#ef4444', pos: -1, home: 0 },
-        { name: 'Bot G', color: '#22c55e', pos: -1, home: 0 },
-        { name: 'Bot B', color: '#3b82f6', pos: -1, home: 0 },
-        { name: 'Bot Y', color: '#eab308', pos: -1, home: 0 }
+        { name: myName || 'You', color: '#ef4444', pos: -1 },
+        { name: mode === 'online' ? opponentName : 'Pro Bot', color: '#22c55e', pos: -1 }
       ];
-      let turn = 0, over = false, dice = 0;
+      let turn = (mode === 'online') ? (role === 'host' ? 0 : 1) : 0;
+      let over = false;
 
       const wrap = document.createElement('div');
       wrap.className = 'glass rounded-3xl p-4 w-full max-w-sm text-center';
       wrap.innerHTML = `
-        <div class="font-game text-xl font-bold text-slate-900 mb-1">Mini Ludo (4P)</div>
-        <div class="text-xs text-slate-600 mb-3">First to reach tile ${TRACK} wins! Roll 6 or move forward.</div>
-        <div id="ludoTracks" class="space-y-2 mb-4"></div>
+        <div class="font-game text-xl font-bold text-slate-900 mb-1">Mini Ludo Race</div>
+        <div class="text-xs text-slate-600 mb-3">First to tile ${TRACK} wins!</div>
+        <div id="ludoTracks" class="space-y-2.5 mb-4"></div>
         <div class="flex items-center justify-center gap-3">
           <div id="ludoDice" class="w-12 h-12 rounded-2xl bg-white shadow-inner border-2 border-slate-200 flex items-center justify-center font-game text-2xl font-bold">🎲</div>
           <button id="btnLudoRoll" class="btn-3d px-6 py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-game text-lg font-bold shadow-[0_4px_0_#047857] cursor-pointer">Roll Dice</button>
@@ -1136,70 +1599,62 @@
       `;
       root.appendChild(wrap);
 
+      const sync = bindSyncedMove('ludo', m => {
+        if (!over) applyRoll(m.dice, false);
+      });
+
+      const applyRoll = (dice, isLocal) => {
+        wrap.querySelector('#ludoDice').textContent = dice;
+        sfxClick();
+        const actorIdx = isLocal ? (mode === 'online' ? (role === 'host' ? 0 : 1) : 0) : (mode === 'online' ? (role === 'host' ? 1 : 0) : 1);
+        const p = players[actorIdx];
+        if (p.pos < 0) { if (dice >= 3) p.pos = 0; }
+        else p.pos = Math.min(TRACK, p.pos + dice);
+        if (isLocal) sync.emitMove({ dice });
+        render();
+
+        if (p.pos >= TRACK) {
+          over = true;
+          finishGame(actorIdx === (mode==='online' && role==='guest' ? 1 : 0) ? 'win' : 'lose', `${p.name} reached ${TRACK}!`);
+          return;
+        }
+        if (mode === 'bot' && isLocal) {
+          setTimeout(() => { if (!over) applyRoll(Math.floor(Math.random()*6)+1, false); }, 500);
+        }
+      };
+
       const render = () => {
         const area = wrap.querySelector('#ludoTracks');
         area.innerHTML = '';
-        players.forEach((p, idx) => {
+        players.forEach(p => {
           const pct = Math.max(0, Math.min(100, (p.pos / TRACK) * 100));
           const row = document.createElement('div');
-          row.className = `p-2 rounded-xl border ${idx===turn?'bg-white border-indigo-400 shadow':'bg-white/60 border-white'}`;
-          row.innerHTML = `
-            <div class="flex justify-between text-[11px] font-bold mb-1">
-              <span style="color:${p.color}">● ${p.name}</span>
-              <span>${p.pos < 0 ? 'Base' : `${p.pos}/${TRACK}`}</span>
-            </div>
-            <div class="w-full h-3 bg-slate-200 rounded-full overflow-hidden">
-              <div class="h-full rounded-full transition-all duration-300" style="width:${pct}%;background:${p.color}"></div>
-            </div>
-          `;
+          row.className = 'p-2.5 rounded-xl bg-white/80 border border-white';
+          row.innerHTML = `<div class="flex justify-between text-xs font-bold mb-1">
+            <span style="color:${p.color}">● ${escapeHtml(p.name)}</span>
+            <span>${p.pos < 0 ? 'Base' : `${p.pos}/${TRACK}`}</span>
+          </div>
+          <div class="w-full h-3 bg-slate-200 rounded-full overflow-hidden">
+            <div class="h-full rounded-full transition-all duration-300" style="width:${pct}%;background:${p.color}"></div>
+          </div>`;
           area.appendChild(row);
         });
-        setTurnPill(turn === 0 ? 'Your Turn' : `${players[turn].name}`, turn === 0);
-        wrap.querySelector('#btnLudoRoll').disabled = turn !== 0 || over;
+        setTurnPill(mode === 'online' ? 'Roll Anytime' : 'Your Turn', true);
       };
 
-      const stepTurn = () => {
-        if (over) return;
-        dice = Math.floor(Math.random() * 6) + 1;
-        wrap.querySelector('#ludoDice').textContent = dice;
-        sfxClick();
-        const p = players[turn];
-        if (p.pos < 0) { if (dice >= 4) p.pos = 0; }
-        else p.pos = Math.min(TRACK, p.pos + dice);
-
-        // Capture opponent if landed on exact tile
-        if (p.pos > 0 && p.pos < TRACK) {
-          players.forEach((other, oi) => {
-            if (oi !== turn && other.pos === p.pos && p.pos % 5 !== 0) {
-              other.pos = -1;
-              showToast(`${p.name} captured ${other.name}!`);
-            }
-          });
-        }
-        render();
-        if (p.pos >= TRACK) {
-          over = true;
-          finishGame(turn === 0 ? 'win' : 'lose', `${p.name} won Mini Ludo!`);
-          return;
-        }
-        if (dice !== 6) turn = (turn + 1) % 4;
-        render();
-        if (turn !== 0) setTimeout(stepTurn, 550);
+      wrap.querySelector('#btnLudoRoll').onclick = () => {
+        if (!over) applyRoll(Math.floor(Math.random()*6)+1, true);
       };
-
-      wrap.querySelector('#btnLudoRoll').onclick = () => { if (turn === 0 && !over) stepTurn(); };
       render();
-      return () => { over = true; };
+      return () => { over = true; sync.cleanup(); };
     }
 
-    /* =========================================================================
-       10. GAME 4: CONNECT 4 (7x6, SMART BLOCK/WIN PRO BOT)
-       ========================================================================= */
     function startConnect4(root) {
       const R = 6, C = 7;
       const b = Array.from({ length: R }, () => Array(C).fill(0));
-      let turn = 1, over = false;
-      setTurnPill('Your Turn 🔴', true);
+      let myTurn = (mode === 'online') ? (role === 'host') : true;
+      let over = false;
+      setTurnPill(myTurn ? 'Your Turn 🔴' : `${opponentName}'s Turn`, myTurn);
 
       const box = document.createElement('div');
       box.className = 'glass rounded-3xl p-3 w-full max-w-sm text-center';
@@ -1208,71 +1663,84 @@
       root.appendChild(box);
       const grid = box.querySelector('#c4Grid');
 
+      const sync = bindSyncedMove('connect4', m => {
+        if (!over) dropCol(m.col, m.player, false);
+      });
+
       const dropRow = col => { for (let r=R-1; r>=0; r--) if (b[r][col]===0) return r; return -1; };
       const checkWin = p => {
-        for (let r=0; r<R; r++) for (let c=0; c<C; c++) {
-          for (const [dr,dc] of [[0,1],[1,0],[1,1],[1,-1]]) {
-            let k=0;
-            for (let i=0;i<4;i++){ const nr=r+dr*i, nc=c+dc*i; if(nr>=0&&nr<R&&nc>=0&&nc<C&&b[nr][nc]===p) k++; }
-            if (k===4) return true;
-          }
+        for (let r=0;r<R;r++) for (let c=0;c<C;c++) for (const [dr,dc] of [[0,1],[1,0],[1,1],[1,-1]]) {
+          let k=0;
+          for (let i=0;i<4;i++){ const nr=r+dr*i, nc=c+dc*i; if(nr>=0&&nr<R&&nc>=0&&nc<C&&b[nr][nc]===p) k++; }
+          if (k===4) return true;
         }
         return false;
       };
 
-      const botPlay = () => {
-        if (over) return;
-        const valid = [...Array(C).keys()].filter(c => dropRow(c) >= 0);
-        if (!valid.length) { over=true; finishGame('draw','Board full!'); return; }
-        for (const c of valid) { const r=dropRow(c); b[r][c]=2; if(checkWin(2)){ render(); over=true; finishGame('lose','Pro Bot connected 4!'); return; } b[r][c]=0; }
-        for (const c of valid) { const r=dropRow(c); b[r][c]=1; if(checkWin(1)){ b[r][c]=2; render(); turn=1; setTurnPill('Your Turn 🔴',true); return; } b[r][c]=0; }
-        valid.sort((a,x)=>Math.abs(a-3)-Math.abs(x-3));
-        const col = valid[0]; b[dropRow(col)][col] = 2; sfxClick(); render();
-        if (checkWin(2)) { over=true; finishGame('lose','Pro Bot connected 4!'); return; }
-        turn = 1; setTurnPill('Your Turn 🔴', true);
+      const dropCol = (col, who, isLocal) => {
+        const dr = dropRow(col);
+        if (dr < 0 || over) return;
+        b[dr][col] = who;
+        sfxClick();
+        render();
+        if (isLocal) sync.emitMove({ col, player: who });
+
+        if (checkWin(who)) {
+          over = true;
+          finishGame(isLocal ? 'win' : 'lose', `${isLocal ? myName : opponentName} connected 4!`);
+          return;
+        }
+        myTurn = !isLocal;
+        setTurnPill(myTurn ? 'Your Turn 🔴' : `${opponentName}'s Turn`, myTurn);
+
+        if (mode === 'bot' && !myTurn) {
+          setTimeout(() => {
+            if (over) return;
+            const valid = [...Array(C).keys()].filter(c => dropRow(c) >= 0);
+            if (!valid.length) { over = true; finishGame('draw', 'Draw!'); return; }
+            for (const c of valid) { const r=dropRow(c); b[r][c]=2; if(checkWin(2)){ b[r][c]=0; return dropCol(c,2,false); } b[r][c]=0; }
+            for (const c of valid) { const r=dropRow(c); b[r][c]=1; if(checkWin(1)){ b[r][c]=0; return dropCol(c,2,false); } b[r][c]=0; }
+            dropCol(valid[Math.floor(Math.random()*valid.length)], 2, false);
+          }, 360);
+        }
       };
 
       const render = () => {
         grid.innerHTML = '';
-        for (let r=0; r<R; r++) for (let c=0; c<C; c++) {
+        for (let r=0;r<R;r++) for (let c=0;c<C;c++) {
           const cell = document.createElement('button');
           cell.className = `aspect-square rounded-full border-2 border-blue-900/30 cursor-pointer ${b[r][c]===1?'bg-rose-500':b[r][c]===2?'bg-yellow-400':'bg-slate-100/90'}`;
-          cell.onclick = () => {
-            if (turn!==1 || over) return;
-            const dr = dropRow(c); if (dr<0) return;
-            b[dr][c] = 1; sfxClick(); render();
-            if (checkWin(1)) { over=true; finishGame('win','You connected 4!'); return; }
-            turn = 2; setTurnPill('Pro Bot 🟡', false);
-            setTimeout(botPlay, 380);
-          };
+          cell.onclick = () => { if (myTurn && !over) dropCol(c, (mode==='online' && role==='guest') ? 2 : 1, true); };
           grid.appendChild(cell);
         }
       };
       render();
-      return () => { over = true; };
+      return () => { over = true; sync.cleanup(); };
     }
 
-    /* =========================================================================
-       11. GAME 5: DOTS & BOXES (4x4 DOTS -> 3x3 BOXES)
-       ========================================================================= */
     function startDotsBoxes(root) {
       const N = 3;
       const h = Array.from({length:N+1}, ()=>Array(N).fill(false));
       const v = Array.from({length:N}, ()=>Array(N+1).fill(false));
       const owners = Array.from({length:N}, ()=>Array(N).fill(0));
-      let turn = 1, score = [0,0,0], over = false;
-      setTurnPill('Your Turn', true);
+      let myTurn = (mode === 'online') ? (role === 'host') : true;
+      let score = [0,0,0], over = false;
+      setTurnPill(myTurn ? 'Your Turn' : `${opponentName}'s Turn`, myTurn);
 
       const box = document.createElement('div');
       box.className = 'glass rounded-3xl p-4 w-full max-w-xs text-center';
       box.innerHTML = `<div class="font-game text-xl font-bold text-slate-900 mb-1">Dots & Boxes</div>
-        <div class="text-xs font-bold mb-3" id="dbScore">You: 0 • Bot: 0</div>
+        <div class="text-xs font-bold mb-3" id="dbScore">You: 0 • ${escapeHtml(opponentName)}: 0</div>
         <div id="dbBoard" class="mx-auto inline-grid gap-1 bg-white/80 p-3 rounded-2xl"></div>`;
       root.appendChild(box);
 
+      const sync = bindSyncedMove('dots', m => {
+        if (!over) applyEdge(m.t, m.r, m.c, m.who, false);
+      });
+
       const claimBoxes = who => {
         let got = 0;
-        for (let r=0; r<N; r++) for (let c=0; c<N; c++) {
+        for (let r=0;r<N;r++) for (let c=0;c<N;c++) {
           if (!owners[r][c] && h[r][c] && h[r+1][c] && v[r][c] && v[r][c+1]) {
             owners[r][c] = who; score[who]++; got++;
           }
@@ -1280,121 +1748,120 @@
         return got;
       };
 
-      const botMove = () => {
-        if (over) return;
-        const moves = [];
-        for (let r=0;r<=N;r++) for (let c=0;c<N;c++) if (!h[r][c]) moves.push({t:'h',r,c});
-        for (let r=0;r<N;r++) for (let c=0;c<=N;c++) if (!v[r][c]) moves.push({t:'v',r,c});
-        if (!moves.length) return;
-        const pick = moves[Math.floor(Math.random()*moves.length)];
-        applyMove(pick.t, pick.r, pick.c, 2);
-      };
-
-      const applyMove = (t, r, c, who) => {
+      const applyEdge = (t, r, c, who, isLocal) => {
         if (over) return;
         if (t==='h') h[r][c] = true; else v[r][c] = true;
         sfxClick();
         const got = claimBoxes(who);
+        if (isLocal) sync.emitMove({ t, r, c, who });
         render();
+
         if (score[1]+score[2] === N*N) {
           over = true;
-          finishGame(score[1]>score[2]?'win':score[1]<score[2]?'lose':'draw', `Final: You ${score[1]} - ${score[2]} Bot`);
+          const myPt = (mode==='online' && role==='guest') ? score[2] : score[1];
+          const oppPt = (mode==='online' && role==='guest') ? score[1] : score[2];
+          finishGame(myPt>oppPt?'win':myPt<oppPt?'lose':'draw', `Boxes: ${myPt} - ${oppPt}`);
           return;
         }
-        if (!got) turn = who === 1 ? 2 : 1;
-        setTurnPill(turn === 1 ? 'Your Turn' : 'Pro Bot', turn === 1);
-        if (turn === 2) setTimeout(botMove, 380);
+
+        if (!got) myTurn = !isLocal;
+        setTurnPill(myTurn ? 'Your Turn' : `${opponentName}'s Turn`, myTurn);
+
+        if (mode === 'bot' && !myTurn) {
+          setTimeout(() => {
+            if (over) return;
+            const moves = [];
+            for (let rr=0;rr<=N;rr++) for (let cc=0;cc<N;cc++) if (!h[rr][cc]) moves.push({t:'h',r:rr,c:cc});
+            for (let rr=0;rr<N;rr++) for (let cc=0;cc<=N;cc++) if (!v[rr][cc]) moves.push({t:'v',r:rr,c:cc});
+            if (moves.length) {
+              const pick = moves[Math.floor(Math.random()*moves.length)];
+              applyEdge(pick.t, pick.r, pick.c, 2, false);
+            }
+          }, 350);
+        }
       };
 
       const render = () => {
-        box.querySelector('#dbScore').textContent = `You: ${score[1]} • Bot: ${score[2]}`;
+        const myPt = (mode==='online' && role==='guest') ? score[2] : score[1];
+        const oppPt = (mode==='online' && role==='guest') ? score[1] : score[2];
+        box.querySelector('#dbScore').textContent = `You: ${myPt} • ${opponentName}: ${oppPt}`;
         const bd = box.querySelector('#dbBoard');
         bd.style.gridTemplateColumns = `repeat(${N*2+1}, auto)`;
         bd.innerHTML = '';
-        for (let r=0; r<N*2+1; r++) for (let c=0; c<N*2+1; c++) {
+        const myCode = (mode==='online' && role==='guest') ? 2 : 1;
+        for (let r=0;r<N*2+1;r++) for (let c=0;c<N*2+1;c++) {
           const el = document.createElement('div');
-          if (r%2===0 && c%2===0) { el.className = 'w-3 h-3 rounded-full bg-slate-900'; }
+          if (r%2===0 && c%2===0) el.className = 'w-3 h-3 rounded-full bg-slate-900';
           else if (r%2===0 && c%2===1) {
             const hr=r/2, hc=(c-1)/2;
-            el.className = `w-12 h-3 rounded-full cursor-pointer ${h[hr][hc]?'bg-indigo-600':'bg-slate-200 hover:bg-indigo-300'}`;
-            if (!h[hr][hc]) el.onclick = () => { if (turn===1) applyMove('h',hr,hc,1); };
+            el.className = `w-12 h-3 rounded-full cursor-pointer ${h[hr][hc]?'bg-indigo-600':'bg-slate-200'}`;
+            if (!h[hr][hc]) el.onclick = () => { if (myTurn) applyEdge('h',hr,hc,myCode,true); };
           } else if (r%2===1 && c%2===0) {
             const vr=(r-1)/2, vc=c/2;
-            el.className = `w-3 h-12 rounded-full cursor-pointer ${v[vr][vc]?'bg-indigo-600':'bg-slate-200 hover:bg-indigo-300'}`;
-            if (!v[vr][vc]) el.onclick = () => { if (turn===1) applyMove('v',vr,vc,1); };
+            el.className = `w-3 h-12 rounded-full cursor-pointer ${v[vr][vc]?'bg-indigo-600':'bg-slate-200'}`;
+            if (!v[vr][vc]) el.onclick = () => { if (myTurn) applyEdge('v',vr,vc,myCode,true); };
           } else {
             const br=(r-1)/2, bc=(c-1)/2, o=owners[br][bc];
-            el.className = `w-12 h-12 rounded-lg flex items-center justify-center font-game text-sm font-bold ${o===1?'bg-emerald-200 text-emerald-800':o===2?'bg-rose-200 text-rose-800':'bg-transparent'}`;
-            el.textContent = o===1?'YOU':o===2?'BOT':'';
+            el.className = `w-12 h-12 rounded-lg flex items-center justify-center font-game text-xs font-bold ${o===myCode?'bg-emerald-200 text-emerald-800':o?'bg-rose-200 text-rose-800':''}`;
+            el.textContent = o===myCode?'YOU':o?'OPP':'';
           }
           bd.appendChild(el);
         }
       };
       render();
-      return () => { over = true; };
+      return () => { over = true; sync.cleanup(); };
     }
 
-    /* =========================================================================
-       12. GAME 6: MEMORY MATCH (4x4 EMOJIS, BOT REMEMBERS!)
-       ========================================================================= */
     function startMemory(root) {
-      const emojis = ['🦈','🐸','🌵','☕',' boot'.trim()?'🦆':'🦆','⭐','🐱','🍕'];
+      const emojis = ['🦈','🐸','🌵','☕','🦆','⭐','🐱','🍕'];
       const deck = [...emojis, ...emojis].sort(() => Math.random() - 0.5);
       const matched = Array(16).fill(false);
-      const seen = {};
-      let open = [], turn = 1, score = [0,0,0], lock = false, over = false;
+      let open = [], myTurn = true, score = [0,0,0], lock = false, over = false;
       setTurnPill('Your Turn', true);
 
       const box = document.createElement('div');
       box.className = 'glass rounded-3xl p-4 w-full max-w-sm text-center';
       box.innerHTML = `<div class="font-game text-xl font-bold text-slate-900 mb-1">Memory Match</div>
-        <div class="text-xs font-bold mb-3" id="memScore">You: 0 • Pro Bot: 0</div>
+        <div class="text-xs font-bold mb-3" id="memScore">You: 0 • Bot: 0</div>
         <div class="grid grid-cols-4 gap-2" id="memGrid"></div>`;
       root.appendChild(box);
 
-      const flip = idx => {
+      const flip = (idx, who) => {
         if (lock || over || matched[idx] || open.includes(idx)) return;
-        open.push(idx); seen[idx] = deck[idx]; sfxClick(); render();
+        open.push(idx); sfxClick(); render();
         if (open.length === 2) {
           lock = true;
           const [a,b] = open;
           setTimeout(() => {
             if (deck[a] === deck[b]) {
-              matched[a] = matched[b] = true; score[turn]++;
+              matched[a] = matched[b] = true; score[who]++;
               if (score[1]+score[2] === 8) { over=true; finishGame(score[1]>score[2]?'win':score[1]<score[2]?'lose':'draw', `You ${score[1]} - ${score[2]} Bot`); return; }
-            } else { turn = turn===1?2:1; }
+            } else { myTurn = who !== 1; }
             open = []; lock = false;
-            setTurnPill(turn===1?'Your Turn':'Pro Bot', turn===1);
+            setTurnPill(myTurn ? 'Your Turn' : 'Pro Bot', myTurn);
             render();
-            if (turn === 2) setTimeout(botFlip, 450);
-          }, 550);
+            if (!myTurn && !over) {
+              setTimeout(() => {
+                const avail = deck.map((_,i)=>i).filter(i=>!matched[i]);
+                const x = avail[Math.floor(Math.random()*avail.length)];
+                flip(x, 2);
+                const rem = avail.filter(z=>z!==x);
+                setTimeout(() => flip(rem[Math.floor(Math.random()*rem.length)], 2), 320);
+              }, 420);
+            }
+          }, 520);
         }
-      };
-
-      const botFlip = () => {
-        if (over || turn !== 2) return;
-        const avail = deck.map((_,i)=>i).filter(i=>!matched[i]);
-        // Pro Bot checks memory for known pair
-        for (let i=0;i<avail.length;i++) for (let j=i+1;j<avail.length;j++) {
-          if (seen[avail[i]] && seen[avail[i]] === seen[avail[j]]) {
-            flip(avail[i]); setTimeout(()=>flip(avail[j]), 300); return;
-          }
-        }
-        const a = avail[Math.floor(Math.random()*avail.length)];
-        flip(a);
-        const rem = avail.filter(x=>x!==a);
-        setTimeout(()=>flip(rem[Math.floor(Math.random()*rem.length)]), 320);
       };
 
       const render = () => {
-        box.querySelector('#memScore').textContent = `You: ${score[1]} • Pro Bot: ${score[2]}`;
+        box.querySelector('#memScore').textContent = `You: ${score[1]} • Bot: ${score[2]}`;
         const g = box.querySelector('#memGrid'); g.innerHTML = '';
         deck.forEach((em, i) => {
           const up = matched[i] || open.includes(i);
           const btn = document.createElement('button');
-          btn.className = `aspect-square rounded-xl text-2xl font-bold shadow cursor-pointer transition ${up?'bg-white':'bg-indigo-500 text-white'}`;
+          btn.className = `aspect-square rounded-xl text-2xl font-bold shadow cursor-pointer ${up?'bg-white':'bg-indigo-500 text-white'}`;
           btn.textContent = up ? em : '?';
-          btn.onclick = () => { if (turn === 1) flip(i); };
+          btn.onclick = () => { if (myTurn) flip(i, 1); };
           g.appendChild(btn);
         });
       };
@@ -1402,15 +1869,12 @@
       return () => { over = true; };
     }
 
-    /* =========================================================================
-       13. GAME 7–13: FAST PARTY MINI-GAMES
-       ========================================================================= */
     function startRPS(root) {
-      let you=0, bot=0;
+      let you=0, opp=0, myChoice=null, oppChoice=null;
       const box = document.createElement('div');
       box.className = 'glass rounded-3xl p-5 w-full max-w-xs text-center';
       box.innerHTML = `<div class="font-game text-2xl font-bold mb-1">RPS Showdown</div>
-        <div class="text-xs font-bold mb-3" id="rpsScore">First to 3 • You 0 - 0 Bot</div>
+        <div class="text-xs font-bold mb-3" id="rpsScore">First to 3 • You 0 - 0 ${escapeHtml(opponentName)}</div>
         <div class="text-4xl mb-4" id="rpsRes">❔ vs ❔</div>
         <div class="grid grid-cols-3 gap-2">
           <button data-c="✊" class="btn-3d py-3 rounded-2xl bg-white text-3xl shadow cursor-pointer">✊</button>
@@ -1419,18 +1883,36 @@
         </div>`;
       root.appendChild(box);
       const opts = ['✊','✋','✌️'];
-      box.querySelectorAll('button').forEach(btn => btn.onclick = () => {
-        const u = btn.dataset.c, b = opts[Math.floor(Math.random()*3)];
-        box.querySelector('#rpsRes').textContent = `${u} vs ${b}`;
-        sfxClick();
-        if (u!==b) {
-          if ((u==='✊'&&b==='✌️')||(u==='✋'&&b==='✊')||(u==='✌️'&&b==='✋')) you++;
-          else bot++;
-        }
-        box.querySelector('#rpsScore').textContent = `First to 3 • You ${you} - ${bot} Bot`;
-        if (you>=3 || bot>=3) finishGame(you>bot?'win':'lose', `Final: ${you} - ${bot}`);
+
+      const sync = bindSyncedMove('rps', m => {
+        oppChoice = m.choice;
+        resolveRound();
       });
-      return () => {};
+
+      const resolveRound = () => {
+        if (!myChoice || !oppChoice) return;
+        box.querySelector('#rpsRes').textContent = `${myChoice} vs ${oppChoice}`;
+        if (myChoice !== oppChoice) {
+          if ((myChoice==='✊'&&oppChoice==='✌️')||(myChoice==='✋'&&oppChoice==='✊')||(myChoice==='✌️'&&oppChoice==='✋')) you++;
+          else opp++;
+        }
+        box.querySelector('#rpsScore').textContent = `First to 3 • You ${you} - ${opp} ${opponentName}`;
+        myChoice = null; oppChoice = null;
+        if (you>=3 || opp>=3) finishGame(you>opp?'win':'lose', `Final: ${you} - ${opp}`);
+      };
+
+      box.querySelectorAll('button').forEach(btn => btn.onclick = () => {
+        myChoice = btn.dataset.c;
+        sfxClick();
+        if (mode === 'online') {
+          sync.emitMove({ choice: myChoice });
+          resolveRound();
+        } else {
+          oppChoice = opts[Math.floor(Math.random()*3)];
+          resolveRound();
+        }
+      });
+      return () => { sync.cleanup(); };
     }
 
     function startTugOfWar(root) {
@@ -1444,18 +1926,18 @@
         </div>
         <button id="btnPull" class="btn-3d w-full py-5 rounded-2xl bg-gradient-to-r from-orange-500 to-rose-500 text-white font-game text-2xl font-bold shadow-[0_6px_0_#be123c] cursor-pointer">TAP TO PULL!</button>`;
       root.appendChild(box);
-      const iv = setInterval(() => {
-        if (over) return;
-        pos -= 2.2; upd();
-      }, 180);
       const upd = () => {
         box.querySelector('#tugBar').style.width = `${pos}%`;
         box.querySelector('#tugKnot').style.left = `${pos}%`;
-        if (pos>=100) { over=true; clearInterval(iv); finishGame('win','You pulled the rope!'); }
-        else if (pos<=0) { over=true; clearInterval(iv); finishGame('lose','Pro Bot overpowered you!'); }
+        if (pos>=100) { over=true; finishGame('win','You pulled it across!'); }
+        else if (pos<=0) { over=true; finishGame('lose','Opponent pulled it across!'); }
       };
-      box.querySelector('#btnPull').onclick = () => { if (!over) { pos += 4.5; sfxClick(); upd(); } };
-      return () => { over=true; clearInterval(iv); };
+      const sync = bindSyncedMove('tug', () => { if (!over) { pos -= 4; upd(); } });
+      const iv = mode === 'bot' ? setInterval(() => { if (!over) { pos -= 2.2; upd(); } }, 180) : null;
+      box.querySelector('#btnPull').onclick = () => {
+        if (!over) { pos += 4.5; sfxClick(); upd(); if (mode==='online') sync.emitMove({ pull: 1 }); }
+      };
+      return () => { over=true; if (iv) clearInterval(iv); sync.cleanup(); };
     }
 
     function startReactionDuel(root) {
@@ -1469,27 +1951,28 @@
         ready = true; t0 = performance.now();
         box.className = 'w-full max-w-sm h-72 rounded-3xl bg-emerald-500 text-white font-game text-4xl font-bold shadow-2xl cursor-pointer flex items-center justify-center p-6 text-center';
         box.textContent = 'TAP NOW! ⚡';
-      }, 1600 + Math.random()*2500);
+      }, 1500 + Math.random()*2400);
       box.onclick = () => {
         if (over) return;
         over = true; clearTimeout(timer);
-        if (!ready) { finishGame('lose', 'Too early! False start.'); return; }
+        if (!ready) { finishGame('lose', 'Too early!'); return; }
         const ms = Math.round(performance.now() - t0);
-        const botMs = 240 + Math.floor(Math.random()*130);
-        finishGame(ms < botMs ? 'win' : 'lose', `You: ${ms}ms vs Bot: ${botMs}ms`);
+        const oppMs = 240 + Math.floor(Math.random()*130);
+        finishGame(ms < oppMs ? 'win' : 'lose', `You: ${ms}ms vs ${opponentName}: ${oppMs}ms`);
       };
       return () => { over=true; clearTimeout(timer); };
     }
 
     function startMathSprint(root) {
-      let score = 0, bot = 0, ans = 0, over = false;
+      let score = 0, opp = 0, ans = 0, over = false;
       const box = document.createElement('div');
       box.className = 'glass rounded-3xl p-5 w-full max-w-xs text-center';
       box.innerHTML = `<div class="font-game text-2xl font-bold mb-1">Math Sprint</div>
-        <div class="text-xs font-bold mb-3" id="mScore">You: 0/5 • Bot: 0/5</div>
-        <div class="font-game text-4xl font-bold text-indigo-700 mb-4" id="mEq">2 + 3 = ?</div>
+        <div class="text-xs font-bold mb-3" id="mScore">You: 0/5 • ${escapeHtml(opponentName)}: 0/5</div>
+        <div class="font-game text-4xl font-bold text-indigo-700 mb-4" id="mEq"></div>
         <div class="grid grid-cols-2 gap-2.5" id="mOpts"></div>`;
       root.appendChild(box);
+      const sync = bindSyncedMove('math', m => { if (!over && m.hit) { opp++; upd(); } });
       const nextEq = () => {
         if (over) return;
         const a = 2 + Math.floor(Math.random()*12), b = 2 + Math.floor(Math.random()*12);
@@ -1502,21 +1985,22 @@
           btn.className = 'btn-3d py-3.5 rounded-2xl bg-white text-xl font-bold shadow cursor-pointer';
           btn.textContent = o;
           btn.onclick = () => {
-            if (o===ans) { score++; sfxClick(); } else { bot++; }
+            if (o===ans) { score++; sfxClick(); if (mode==='online') sync.emitMove({ hit: 1 }); }
+            else { opp++; }
             upd();
           };
           g.appendChild(btn);
         });
       };
       const upd = () => {
-        box.querySelector('#mScore').textContent = `You: ${score}/5 • Bot: ${bot}/5`;
-        if (score>=5) { over=true; finishGame('win','Speedy math brain!'); }
-        else if (bot>=5) { over=true; finishGame('lose','Pro Bot solved faster!'); }
+        box.querySelector('#mScore').textContent = `You: ${score}/5 • ${opponentName}: ${opp}/5`;
+        if (score>=5) { over=true; finishGame('win','5 math points!'); }
+        else if (opp>=5) { over=true; finishGame('lose','Opponent reached 5!'); }
         else nextEq();
       };
-      const iv = setInterval(() => { if (!over && Math.random()<0.35) { bot++; upd(); } }, 2200);
+      const iv = mode === 'bot' ? setInterval(() => { if (!over && Math.random()<0.35) { opp++; upd(); } }, 2200) : null;
       nextEq();
-      return () => { over=true; clearInterval(iv); };
+      return () => { over=true; if (iv) clearInterval(iv); sync.cleanup(); };
     }
 
     function startSimon(root) {
@@ -1525,7 +2009,7 @@
       const box = document.createElement('div');
       box.className = 'glass rounded-3xl p-5 w-full max-w-xs text-center';
       box.innerHTML = `<div class="font-game text-2xl font-bold mb-1">Simon Sequence</div>
-        <div class="text-xs font-bold mb-4" id="simStat">Watch the pattern!</div>
+        <div class="text-xs font-bold mb-4" id="simStat">Watch!</div>
         <div class="grid grid-cols-2 gap-3" id="simGrid"></div>`;
       root.appendChild(box);
       const btns = cols.map((c,i) => {
@@ -1535,9 +2019,9 @@
         b.onclick = () => {
           if (playing || over) return;
           flash(i); user.push(i);
-          if (user[user.length-1] !== seq[user.length-1]) { over=true; finishGame('lose',`Reached round ${seq.length}`); return; }
+          if (user[user.length-1] !== seq[user.length-1]) { over=true; finishGame('lose',`Round ${seq.length}`); return; }
           if (user.length === seq.length) {
-            if (seq.length >= 5) { over=true; finishGame('win','Perfect memory! 5/5!'); return; }
+            if (seq.length >= 5) { over=true; finishGame('win','5/5 pattern master!'); return; }
             setTimeout(nextRound, 500);
           }
         };
@@ -1548,9 +2032,9 @@
       const nextRound = () => {
         if (over) return;
         seq.push(Math.floor(Math.random()*4)); user = []; playing = true;
-        box.querySelector('#simStat').textContent = `Round ${seq.length} / 5 • Watch!`;
+        box.querySelector('#simStat').textContent = `Round ${seq.length}/5`;
         seq.forEach((v, idx) => setTimeout(() => flash(v), idx * 500 + 300));
-        setTimeout(() => { playing = false; box.querySelector('#simStat').textContent = `Your turn!`; }, seq.length * 500 + 350);
+        setTimeout(() => { playing = false; box.querySelector('#simStat').textContent = `Repeat!`; }, seq.length * 500 + 350);
       };
       nextRound();
       return () => { over = true; };
@@ -1571,8 +2055,8 @@
         box.querySelector('#stTime').textContent = `${Math.max(0,time).toFixed(1)}s left`;
         if (time <= 0) {
           over = true; clearInterval(iv);
-          const botTaps = 48 + Math.floor(Math.random()*14);
-          finishGame(taps >= botTaps ? 'win' : 'lose', `You: ${taps} taps vs Bot: ${botTaps}`);
+          const oppTaps = 48 + Math.floor(Math.random()*14);
+          finishGame(taps >= oppTaps ? 'win' : 'lose', `You: ${taps} vs ${opponentName}: ${oppTaps}`);
         }
       }, 100);
       box.querySelector('#btnTap').onclick = () => { if (!over) { taps++; box.querySelector('#stCount').textContent = taps; sfxClick(); } };
