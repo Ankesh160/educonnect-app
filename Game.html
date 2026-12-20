@@ -106,8 +106,11 @@
   <!-- ==================== SCREEN 1: NAME ENTRY ==================== -->
   <section id="screenName" class="relative z-20 flex flex-col items-center justify-center w-full h-full p-5">
     <div class="glass w-full max-w-sm rounded-3xl p-6 text-center pop-in">
+      <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-r from-fuchsia-600 to-indigo-600 text-white text-[11px] font-extrabold tracking-wide uppercase shadow mb-2">
+        <span>✨ New Update Version</span>
+      </div>
       <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-[11px] font-extrabold tracking-wide uppercase mb-3">
-        <span>🎮 13-in-1 Party Hub • Echo-Free Voice</span>
+        <span>🎮 36-in-1 Party Hub • Echo-Free Voice</span>
       </div>
       <h1 class="font-game text-4xl font-bold text-slate-900 leading-tight">
         Brainrot Arcade
@@ -198,7 +201,11 @@
 
     <!-- Playlist / Sequence Queue Bar (Solo / Bot) -->
     <div id="hubQueueBar" class="glass rounded-2xl p-2.5 shrink-0">
+      <div class="flex items-center justify-between mb-1 px-1">
+        <span class="text-xs font-extrabold text-slate-900">Sequence Queue (<span id="queueCount">0 / 10</span>)</span>
+        <button id="btnClearQueue" class="text-[11px] font-bold text-rose-600 cursor-pointer">Clear</button>
       </div>
+      <div id="queueChips" class="custom-scroll flex items-center gap-1.5 overflow-x-auto pb-1 min-h-[26px]"></div>
       <div class="flex items-center gap-2 mt-1.5">
         <button id="btnStartQueue" class="btn-3d flex-1 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-game text-base font-bold shadow-[0_4px_0_#047857] cursor-pointer disabled:opacity-50">
           OK / Start Queue ▶
@@ -395,7 +402,28 @@
       { id: 'guess', name: 'Number Guess', emoji: '🔢', players: '2P', color: 'from-slate-500 to-slate-700', desc: '1–50 in 6 tries' },
       { id: 'coinflip', name: 'Coin Flip Duel', emoji: '🪙', players: '2P', color: 'from-amber-400 to-yellow-600', desc: 'First to 3 calls' },
       { id: 'highlow', name: 'High-Low Cards', emoji: '🃏', players: '2P', color: 'from-violet-500 to-purple-700', desc: 'Higher card wins 3' },
-      { id: 'swapmatch', name: 'Swap & Match 2P', emoji: '🔄', players: '2P', color: 'from-lime-500 to-emerald-700', desc: 'Alternating tile match' }
+      { id: 'swapmatch', name: 'Swap & Match 2P', emoji: '🔄', players: '2P', color: 'from-lime-500 to-emerald-700', desc: 'Alternating tile match' },
+      // 20 New 2-Player Multiplayer Games
+      { id: 'nim15', name: 'Nim Stone Duel', emoji: '🪨', players: '2P', color: 'from-stone-500 to-slate-700', desc: 'Take 1–3; avoid last' },
+      { id: 'lucky7', name: 'Lucky 7 Dice', emoji: '🎯', players: '2P', color: 'from-red-500 to-rose-700', desc: 'First to 3 exact hits' },
+      { id: 'gridhunt', name: 'Mine Hunt 2P', emoji: '💣', players: '2P', color: 'from-zinc-600 to-neutral-800', desc: 'Avoid hidden bombs' },
+      { id: 'wordchain', name: 'Letter Duel', emoji: '🔤', players: '2P', color: 'from-blue-500 to-indigo-700', desc: 'Match start letter' },
+      { id: 'cardwar', name: 'Card War Clash', emoji: '⚔️', players: '2P', color: 'from-amber-500 to-red-600', desc: 'High card wins 5' },
+      { id: 'oddeven', name: 'Odd or Even', emoji: '🎲', players: '2P', color: 'from-teal-500 to-cyan-700', desc: 'Sum parity duel' },
+      { id: 'colorclash', name: 'Color Clash 2P', emoji: '🌈', players: '2P', color: 'from-pink-500 to-purple-600', desc: 'Tap matching color' },
+      { id: 'quicksub', name: 'Subtract Blitz', emoji: '➖', players: '2P', color: 'from-sky-500 to-blue-700', desc: 'First to 5 points' },
+      { id: 'bombpass', name: 'Hot Bomb Pass', emoji: '🧨', players: '2P', color: 'from-orange-500 to-red-700', desc: 'Pass before boom!' },
+      { id: 'fivealive', name: '5-Alive Hearts', emoji: '❤️', players: '2P', color: 'from-rose-500 to-pink-700', desc: 'Last heart standing' },
+      { id: 'dartduel', name: 'Target Dart 2P', emoji: '🏹', players: '2P', color: 'from-emerald-500 to-green-700', desc: 'Closest to 50 wins' },
+      { id: 'emojiodd', name: 'Odd Emoji Out', emoji: '👀', players: '2P', color: 'from-yellow-500 to-amber-700', desc: 'Spot the different one' },
+      { id: 'dicepoker', name: 'Dice Pair Duel', emoji: '🎰', players: '2P', color: 'from-purple-500 to-fuchsia-700', desc: 'Best roll wins 3' },
+      { id: 'lockcrack', name: 'Safe Code 2P', emoji: '🔐', players: '2P', color: 'from-slate-600 to-indigo-800', desc: 'Crack secret 1–20' },
+      { id: 'flip4', name: 'Flip 4 Tokens', emoji: '🪙', players: '2P', color: 'from-cyan-500 to-blue-700', desc: 'All same side wins' },
+      { id: 'multduel', name: 'Multiply Sprint', emoji: '✖️', players: '2P', color: 'from-indigo-500 to-purple-700', desc: 'First to 5 answers' },
+      { id: 'stopclock', name: 'Stop The Clock', emoji: '⏱️', players: '2P', color: 'from-amber-500 to-orange-700', desc: 'Closest to 5.0s' },
+      { id: 'treasure3', name: '3 Chests Duel', emoji: '🧰', players: '2P', color: 'from-yellow-600 to-amber-800', desc: 'Find gem, dodge trap' },
+      { id: 'plusminus', name: 'Score Swing 2P', emoji: '⚖️', players: '2P', color: 'from-lime-500 to-teal-700', desc: 'Reach +10 to win' },
+      { id: 'finalshowdown', name: 'Final Drawdown', emoji: '🔥', players: '2P', color: 'from-red-600 to-orange-600', desc: '3-round tiebreaker' }
     ];
 
     let hubQueue = [];
@@ -797,6 +825,10 @@
           roomRef.child('meta/launchedHandled').set(true);
           startPlaylist([...meta.queue], 'online', myRole, opponentName, roomId);
         }
+        // Also ensure controller launches cleanly when launchTs updates
+        if (meta.launchTs && Array.isArray(meta.queue) && meta.queue.length > 0 && controllerId === myId && document.getElementById('screenPicker') && !document.getElementById('screenPicker').classList.contains('hidden')) {
+          startPlaylist([...meta.queue], 'online', myRole, opponentName, roomId);
+        }
       });
 
       renderPickerUI();
@@ -1152,7 +1184,14 @@
           dots: startDotsBoxes, memory: startMemory, rps: startRPS,
           tug: startTugOfWar, reaction: startReactionDuel, math: startMathSprint,
           simon: startSimon, speedtap: startSpeedTap, guess: startNumberGuess,
-          coinflip: startCoinFlipDuel, highlow: startHighLowDuel, swapmatch: startSwapMatch2P
+          coinflip: startCoinFlipDuel, highlow: startHighLowDuel, swapmatch: startSwapMatch2P,
+          nim15: startNimStoneDuel, lucky7: startLucky7Dice, gridhunt: startMineHunt2P,
+          wordchain: startLetterDuel, cardwar: startCardWarClash, oddeven: startOddOrEven,
+          colorclash: startColorClash2P, quicksub: startSubtractBlitz, bombpass: startHotBombPass,
+          fivealive: startFiveAliveHearts, dartduel: startTargetDart2P, emojiodd: startOddEmojiOut,
+          dicepoker: startDicePairDuel, lockcrack: startSafeCode2P, flip4: startFlip4Tokens,
+          multduel: startMultiplySprint, stopclock: startStopTheClock, treasure3: startThreeChestsDuel,
+          plusminus: startScoreSwing2P, finalshowdown: startFinalDrawdown
         };
         activeCleanup = (launchers[gid] || startTTT5)(domArea);
       }
@@ -2207,74 +2246,682 @@
       return () => { over = true; sync.cleanup(); };
     }
 
-    function startSwapMatch2P(root) {
-      const icons = ['🍎','🍌','🍇','🍓'];
-      let tiles = Array.from({ length: 8 }, (_, i) => icons[i % 4]);
-      let selected = null, pairs = 0, over = false;
+    /* =========================================================================
+       11. 20 NEW 2-PLAYER MULTIPLAYER GAMES (SYNCED TURNS + BOT FALLBACK)
+       ========================================================================= */
+    function startNimStoneDuel(root) {
+      let stones = 15, over = false;
       let myTurn = (mode === 'online') ? (role === 'host') : true;
       setTurnPill(myTurn ? 'Your Turn' : `${opponentName}'s Turn`, myTurn);
-
       const box = document.createElement('div');
-      box.className = 'glass rounded-3xl p-4 w-full max-w-xs text-center';
-      box.innerHTML = `<div class="font-game text-xl font-bold mb-1">Swap & Match 2P</div>
-        <div class="text-xs text-slate-600 mb-3" id="smInfo">Swap two tiles to make adjacent pairs! (3 matches)</div>
-        <div class="grid grid-cols-4 gap-2" id="smGrid"></div>`;
+      box.className = 'glass rounded-3xl p-5 w-full max-w-xs text-center';
+      box.innerHTML = `<div class="font-game text-2xl font-bold mb-1">Nim Stone Duel</div>
+        <div class="text-xs text-slate-600 mb-2">Take 1–3 stones. Whoever takes the last stone loses!</div>
+        <div class="font-game text-4xl font-bold text-indigo-700 mb-4" id="nimLeft">${stones} 🪨</div>
+        <div class="grid grid-cols-3 gap-2">
+          <button data-n="1" class="btn-3d py-3 rounded-2xl bg-white font-game text-xl font-bold shadow cursor-pointer">Take 1</button>
+          <button data-n="2" class="btn-3d py-3 rounded-2xl bg-white font-game text-xl font-bold shadow cursor-pointer">Take 2</button>
+          <button data-n="3" class="btn-3d py-3 rounded-2xl bg-white font-game text-xl font-bold shadow cursor-pointer">Take 3</button>
+        </div>`;
       root.appendChild(box);
-
-      const sync = bindSyncedMove('swapmatch', m => {
-        if (!over && m.a !== undefined && m.b !== undefined) doSwap(m.a, m.b, false);
-      });
-
-      const hasAdjacentPair = () => {
-        for (let i = 0; i < tiles.length - 1; i++) {
-          if (i !== 3 && tiles[i] === tiles[i + 1]) return true;
-        }
-        return false;
-      };
-
-      const doSwap = (a, b, isLocal) => {
-        if (over || a === b) return;
-        const tmp = tiles[a]; tiles[a] = tiles[b]; tiles[b] = tmp;
-        sfxClick();
-        if (isLocal) sync.emitMove({ a, b });
-
-        if (hasAdjacentPair()) {
-          pairs++;
-          tiles = Array.from({ length: 8 }, (_, i) => icons[(i + pairs) % 4]);
-          box.querySelector('#smInfo').textContent = `Match! Pairs: ${pairs}/3`;
-          if (pairs >= 3) {
-            over = true;
-            finishGame(isLocal ? 'win' : 'lose', `${isLocal ? myName : opponentName} completed 3 matches!`);
-            return;
-          }
+      const sync = bindSyncedMove('nim15', m => { if (!over && m.n) applyTake(m.n, false); });
+      const applyTake = (n, isLocal) => {
+        if (over || n < 1 || n > Math.min(3, stones)) return;
+        stones -= n; sfxClick();
+        box.querySelector('#nimLeft').textContent = `${stones} 🪨`;
+        if (isLocal) sync.emitMove({ n });
+        if (stones <= 0) {
+          over = true;
+          finishGame(isLocal ? 'lose' : 'win', `${isLocal ? myName : opponentName} took the last stone!`);
+          return;
         }
         myTurn = !isLocal;
         setTurnPill(myTurn ? 'Your Turn' : `${opponentName}'s Turn`, myTurn);
-        render();
-
         if (mode === 'bot' && !myTurn) {
           setTimeout(() => {
-            if (!over) doSwap(Math.floor(Math.random() * 4), 4 + Math.floor(Math.random() * 4), false);
-          }, 500);
+            if (over) return;
+            const botTake = stones <= 4 ? Math.max(1, Math.min(3, stones - 1)) : (Math.floor(Math.random() * 3) + 1);
+            applyTake(botTake, false);
+          }, 450);
         }
       };
+      box.querySelectorAll('button').forEach(b => b.onclick = () => { if (myTurn) applyTake(+b.dataset.n, true); });
+      return () => { over = true; sync.cleanup(); };
+    }
 
+    function startLucky7Dice(root) {
+      let you = 0, opp = 0, over = false;
+      let myTurn = (mode === 'online') ? (role === 'host') : true;
+      setTurnPill(myTurn ? 'Your Roll' : `${opponentName}'s Roll`, myTurn);
+      const box = document.createElement('div');
+      box.className = 'glass rounded-3xl p-5 w-full max-w-xs text-center';
+      box.innerHTML = `<div class="font-game text-2xl font-bold mb-1">Lucky 7 Dice</div>
+        <div class="text-xs font-bold mb-3" id="l7Score">Roll 7! First to 3 • You ${you} - ${opp} ${escapeHtml(opponentName)}</div>
+        <div class="font-game text-4xl mb-4" id="l7Dice">🎲 + 🎲</div>
+        <button id="btnL7" class="btn-3d w-full py-3.5 rounded-2xl bg-rose-500 text-white font-game text-xl font-bold shadow-[0_4px_0_#be123c] cursor-pointer">Roll 2 Dice</button>`;
+      root.appendChild(box);
+      const sync = bindSyncedMove('lucky7', m => { if (!over && m.sum) applyRoll(m.a, m.b, false); });
+      const applyRoll = (a, b, isLocal) => {
+        if (over) return;
+        const sum = a + b; sfxClick();
+        box.querySelector('#l7Dice').textContent = `${a} + ${b} = ${sum}`;
+        if (sum === 7) { if (isLocal) you++; else opp++; }
+        box.querySelector('#l7Score').textContent = `Roll 7! First to 3 • You ${you} - ${opp} ${opponentName}`;
+        if (isLocal) sync.emitMove({ a, b, sum });
+        if (you >= 3 || opp >= 3) { over = true; finishGame(you >= 3 ? 'win' : 'lose', `Score: ${you} - ${opp}`); return; }
+        myTurn = !isLocal;
+        setTurnPill(myTurn ? 'Your Roll' : `${opponentName}'s Roll`, myTurn);
+        if (mode === 'bot' && !myTurn) {
+          setTimeout(() => { if (!over) applyRoll(Math.floor(Math.random()*6)+1, Math.floor(Math.random()*6)+1, false); }, 450);
+        }
+      };
+      box.querySelector('#btnL7').onclick = () => { if (myTurn) applyRoll(Math.floor(Math.random()*6)+1, Math.floor(Math.random()*6)+1, true); };
+      return () => { over = true; sync.cleanup(); };
+    }
+
+    function startMineHunt2P(root) {
+      const mines = new Set([2, 7, 11]);
+      const revealed = Array(16).fill(false);
+      let safeHits = 0, over = false;
+      let myTurn = (mode === 'online') ? (role === 'host') : true;
+      setTurnPill(myTurn ? 'Your Pick' : `${opponentName}'s Pick`, myTurn);
+      const box = document.createElement('div');
+      box.className = 'glass rounded-3xl p-4 w-full max-w-xs text-center';
+      box.innerHTML = `<div class="font-game text-xl font-bold mb-1">Mine Hunt 2P</div>
+        <div class="text-xs text-slate-600 mb-3">Avoid 💣! 8 safe tiles wins.</div>
+        <div class="grid grid-cols-4 gap-2" id="mhGrid"></div>`;
+      root.appendChild(box);
+      const sync = bindSyncedMove('gridhunt', m => { if (!over && m.idx !== undefined) pickTile(m.idx, false); });
+      const pickTile = (idx, isLocal) => {
+        if (over || revealed[idx]) return;
+        revealed[idx] = true; sfxClick();
+        const isBomb = mines.has(idx);
+        if (!isBomb) safeHits++;
+        render();
+        if (isLocal) sync.emitMove({ idx });
+        if (isBomb) {
+          over = true;
+          finishGame(isLocal ? 'lose' : 'win', `${isLocal ? myName : opponentName} hit a 💣!`);
+          return;
+        }
+        if (safeHits >= 8) { over = true; finishGame('win', '8 safe tiles cleared!'); return; }
+        myTurn = !isLocal;
+        setTurnPill(myTurn ? 'Your Pick' : `${opponentName}'s Pick`, myTurn);
+        if (mode === 'bot' && !myTurn) {
+          setTimeout(() => {
+            if (over) return;
+            const avail = revealed.map((v,i)=>!v?i:-1).filter(i=>i>=0);
+            const safeAvail = avail.filter(i=>!mines.has(i));
+            const choice = safeAvail.length && Math.random() < 0.7 ? safeAvail[Math.floor(Math.random()*safeAvail.length)] : avail[Math.floor(Math.random()*avail.length)];
+            if (choice !== undefined) pickTile(choice, false);
+          }, 420);
+        }
+      };
       const render = () => {
-        const g = box.querySelector('#smGrid');
-        g.innerHTML = '';
-        tiles.forEach((em, idx) => {
+        const g = box.querySelector('#mhGrid'); g.innerHTML = '';
+        revealed.forEach((rev, i) => {
           const btn = document.createElement('button');
-          btn.className = `aspect-square rounded-2xl text-2xl font-bold shadow cursor-pointer ${selected === idx ? 'bg-amber-200 ring-2 ring-amber-500' : 'bg-white/90'}`;
-          btn.textContent = em;
-          btn.onclick = () => {
-            if (!myTurn || over) return;
-            if (selected === null) { selected = idx; render(); }
-            else { const a = selected; selected = null; doSwap(a, idx, true); }
-          };
+          btn.className = `aspect-square rounded-xl font-bold text-xl shadow cursor-pointer ${rev ? (mines.has(i) ? 'bg-rose-500 text-white' : 'bg-emerald-200 text-emerald-900') : 'bg-white/90'}`;
+          btn.textContent = rev ? (mines.has(i) ? '💣' : '💎') : '?';
+          btn.onclick = () => { if (myTurn) pickTile(i, true); };
           g.appendChild(btn);
         });
       };
       render();
+      return () => { over = true; sync.cleanup(); };
+    }
+
+    function startLetterDuel(root) {
+      const letters = ['A','B','C','D','E','F','G','H','S','T'];
+      let target = letters[Math.floor(Math.random()*letters.length)], round = 1, you = 0, opp = 0, over = false;
+      let myTurn = (mode === 'online') ? (role === 'host') : true;
+      setTurnPill(myTurn ? 'Your Turn' : `${opponentName}'s Turn`, myTurn);
+      const box = document.createElement('div');
+      box.className = 'glass rounded-3xl p-5 w-full max-w-xs text-center';
+      box.innerHTML = `<div class="font-game text-2xl font-bold mb-1">Letter Duel</div>
+        <div class="text-xs font-bold mb-2" id="ldScore">Round 1/5 • You 0 - 0 ${escapeHtml(opponentName)}</div>
+        <div class="font-game text-3xl text-indigo-700 mb-3" id="ldPrompt">Tap "${target}"!</div>
+        <div class="grid grid-cols-5 gap-1.5" id="ldGrid"></div>`;
+      root.appendChild(box);
+      const sync = bindSyncedMove('wordchain', m => { if (!over && m.ch) handlePick(m.ch, false); });
+      const handlePick = (ch, isLocal) => {
+        if (over) return;
+        sfxClick();
+        const ok = ch === target;
+        if (ok) { if (isLocal) you++; else opp++; }
+        else { if (isLocal) opp++; else you++; }
+        if (isLocal) sync.emitMove({ ch });
+        round++;
+        if (round > 5 || you >= 3 || opp >= 3) { over = true; finishGame(you >= opp ? 'win' : 'lose', `Score: ${you} - ${opp}`); return; }
+        target = letters[Math.floor(Math.random()*letters.length)];
+        box.querySelector('#ldScore').textContent = `Round ${round}/5 • You ${you} - ${opp} ${opponentName}`;
+        box.querySelector('#ldPrompt').textContent = `Tap "${target}"!`;
+        myTurn = !isLocal;
+        setTurnPill(myTurn ? 'Your Turn' : `${opponentName}'s Turn`, myTurn);
+        if (mode === 'bot' && !myTurn) {
+          setTimeout(() => { if (!over) handlePick(Math.random() < 0.7 ? target : letters[0], false); }, 450);
+        }
+      };
+      const g = box.querySelector('#ldGrid');
+      letters.forEach(l => {
+        const b = document.createElement('button');
+        b.className = 'py-2.5 rounded-xl bg-white font-game font-bold shadow cursor-pointer';
+        b.textContent = l;
+        b.onclick = () => { if (myTurn) handlePick(l, true); };
+        g.appendChild(b);
+      });
+      return () => { over = true; sync.cleanup(); };
+    }
+
+    function startCardWarClash(root) {
+      let you = 0, opp = 0, myVal = null, oppVal = null, over = false;
+      const box = document.createElement('div');
+      box.className = 'glass rounded-3xl p-5 w-full max-w-xs text-center';
+      box.innerHTML = `<div class="font-game text-2xl font-bold mb-1">Card War Clash</div>
+        <div class="text-xs font-bold mb-3" id="cwScore">First to 5 • You 0 - 0 ${escapeHtml(opponentName)}</div>
+        <div class="font-game text-4xl mb-4" id="cwCards">🂠 vs 🂠</div>
+        <button id="btnCw" class="btn-3d w-full py-3.5 rounded-2xl bg-amber-500 text-slate-900 font-game text-xl font-bold shadow-[0_4px_0_#b45309] cursor-pointer">Draw Card ⚔️</button>`;
+      root.appendChild(box);
+      const sync = bindSyncedMove('cardwar', m => { if (!over && m.val) { oppVal = m.val; resolve(); } });
+      const resolve = () => {
+        if (myVal === null || oppVal === null || over) return;
+        box.querySelector('#cwCards').textContent = `${myVal} vs ${oppVal}`;
+        if (myVal > oppVal) you++; else if (oppVal > myVal) opp++;
+        myVal = null; oppVal = null;
+        box.querySelector('#cwScore').textContent = `First to 5 • You ${you} - ${opp} ${opponentName}`;
+        if (you >= 5 || opp >= 5) { over = true; finishGame(you >= 5 ? 'win' : 'lose', `Score: ${you} - ${opp}`); }
+      };
+      box.querySelector('#btnCw').onclick = () => {
+        if (over) return;
+        myVal = 1 + Math.floor(Math.random()*13); sfxClick();
+        if (mode === 'online') { sync.emitMove({ val: myVal }); resolve(); }
+        else { oppVal = 1 + Math.floor(Math.random()*13); resolve(); }
+      };
+      return () => { over = true; sync.cleanup(); };
+    }
+
+    function startOddOrEven(root) {
+      let you = 0, opp = 0, over = false;
+      let myTurn = (mode === 'online') ? (role === 'host') : true;
+      setTurnPill(myTurn ? 'Your Call' : `${opponentName}'s Call`, myTurn);
+      const box = document.createElement('div');
+      box.className = 'glass rounded-3xl p-5 w-full max-w-xs text-center';
+      box.innerHTML = `<div class="font-game text-2xl font-bold mb-1">Odd or Even</div>
+        <div class="text-xs font-bold mb-3" id="oeScore">First to 3 • You 0 - 0 ${escapeHtml(opponentName)}</div>
+        <div class="font-game text-3xl text-indigo-700 mb-4" id="oeVal">🎲</div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button data-p="ODD" class="btn-3d py-3 rounded-2xl bg-cyan-500 text-white font-game text-lg font-bold shadow cursor-pointer">ODD</button>
+          <button data-p="EVEN" class="btn-3d py-3 rounded-2xl bg-indigo-500 text-white font-game text-lg font-bold shadow cursor-pointer">EVEN</button>
+        </div>`;
+      root.appendChild(box);
+      const sync = bindSyncedMove('oddeven', m => { if (!over && m.p) applyCall(m.p, m.n, false); });
+      const applyCall = (p, n, isLocal) => {
+        if (over) return;
+        sfxClick();
+        const isOdd = n % 2 === 1;
+        const won = (p === 'ODD' && isOdd) || (p === 'EVEN' && !isOdd);
+        box.querySelector('#oeVal').textContent = `${n} (${isOdd ? 'ODD' : 'EVEN'})`;
+        if (won) { if (isLocal) you++; else opp++; } else { if (isLocal) opp++; else you++; }
+        box.querySelector('#oeScore').textContent = `First to 3 • You ${you} - ${opp} ${opponentName}`;
+        if (isLocal) sync.emitMove({ p, n });
+        if (you >= 3 || opp >= 3) { over = true; finishGame(you >= 3 ? 'win' : 'lose', `Score: ${you} - ${opp}`); return; }
+        myTurn = !isLocal;
+        setTurnPill(myTurn ? 'Your Call' : `${opponentName}'s Call`, myTurn);
+        if (mode === 'bot' && !myTurn) {
+          setTimeout(() => { if (!over) applyCall(Math.random()<0.5?'ODD':'EVEN', 1+Math.floor(Math.random()*12), false); }, 450);
+        }
+      };
+      box.querySelectorAll('button').forEach(b => b.onclick = () => { if (myTurn) applyCall(b.dataset.p, 1+Math.floor(Math.random()*12), true); });
+      return () => { over = true; sync.cleanup(); };
+    }
+
+    function startColorClash2P(root) {
+      const palette = [
+        { name: 'RED', cls: 'bg-rose-500' },
+        { name: 'BLUE', cls: 'bg-blue-500' },
+        { name: 'GREEN', cls: 'bg-emerald-500' },
+        { name: 'AMBER', cls: 'bg-amber-500' }
+      ];
+      let target = palette[Math.floor(Math.random()*4)], you = 0, opp = 0, over = false;
+      const box = document.createElement('div');
+      box.className = 'glass rounded-3xl p-5 w-full max-w-xs text-center';
+      box.innerHTML = `<div class="font-game text-2xl font-bold mb-1">Color Clash 2P</div>
+        <div class="text-xs font-bold mb-2" id="ccScore">First to 4 • You 0 - 0 ${escapeHtml(opponentName)}</div>
+        <div class="font-game text-3xl mb-4" id="ccTarget">Tap ${target.name}!</div>
+        <div class="grid grid-cols-2 gap-2.5" id="ccGrid"></div>`;
+      root.appendChild(box);
+      const sync = bindSyncedMove('colorclash', m => { if (!over && m.hit) { opp++; upd(); } });
+      const upd = () => {
+        box.querySelector('#ccScore').textContent = `First to 4 • You ${you} - ${opp} ${opponentName}`;
+        if (you >= 4 || opp >= 4) { over = true; finishGame(you >= 4 ? 'win' : 'lose', `Score: ${you} - ${opp}`); return; }
+        target = palette[Math.floor(Math.random()*4)];
+        box.querySelector('#ccTarget').textContent = `Tap ${target.name}!`;
+      };
+      const iv = mode === 'bot' ? setInterval(() => { if (!over && Math.random() < 0.35) { opp++; upd(); } }, 1600) : null;
+      const g = box.querySelector('#ccGrid');
+      palette.forEach(p => {
+        const b = document.createElement('button');
+        b.className = `btn-3d h-16 rounded-2xl ${p.cls} text-white font-game text-lg font-bold shadow cursor-pointer`;
+        b.textContent = p.name;
+        b.onclick = () => { if (!over && p.name === target.name) { you++; sfxClick(); if (mode==='online') sync.emitMove({ hit: 1 }); upd(); } };
+        g.appendChild(b);
+      });
+      return () => { over = true; if (iv) clearInterval(iv); sync.cleanup(); };
+    }
+
+    function startSubtractBlitz(root) {
+      let you = 0, opp = 0, ans = 0, over = false;
+      const box = document.createElement('div');
+      box.className = 'glass rounded-3xl p-5 w-full max-w-xs text-center';
+      box.innerHTML = `<div class="font-game text-2xl font-bold mb-1">Subtract Blitz</div>
+        <div class="text-xs font-bold mb-3" id="sbScore">First to 5 • You 0 - 0 ${escapeHtml(opponentName)}</div>
+        <div class="font-game text-4xl font-bold text-sky-700 mb-4" id="sbEq"></div>
+        <div class="grid grid-cols-2 gap-2.5" id="sbOpts"></div>`;
+      root.appendChild(box);
+      const sync = bindSyncedMove('quicksub', m => { if (!over && m.hit) { opp++; upd(); } });
+      const upd = () => {
+        box.querySelector('#sbScore').textContent = `First to 5 • You ${you} - ${opp} ${opponentName}`;
+        if (you >= 5 || opp >= 5) { over = true; finishGame(you >= 5 ? 'win' : 'lose', `Score: ${you} - ${opp}`); return; }
+        nextQ();
+      };
+      const nextQ = () => {
+        const a = 10 + Math.floor(Math.random()*15), b = 1 + Math.floor(Math.random()*9);
+        ans = a - b;
+        box.querySelector('#sbEq').textContent = `${a} - ${b} = ?`;
+        const opts = [ans, ans+1, ans-1, ans+2].sort(()=>Math.random()-0.5);
+        const g = box.querySelector('#sbOpts'); g.innerHTML = '';
+        opts.forEach(o => {
+          const btn = document.createElement('button');
+          btn.className = 'btn-3d py-3 rounded-2xl bg-white text-xl font-bold shadow cursor-pointer';
+          btn.textContent = o;
+          btn.onclick = () => { if (!over && o === ans) { you++; sfxClick(); if (mode==='online') sync.emitMove({ hit: 1 }); upd(); } };
+          g.appendChild(btn);
+        });
+      };
+      const iv = mode === 'bot' ? setInterval(() => { if (!over && Math.random() < 0.35) { opp++; upd(); } }, 2100) : null;
+      nextQ();
+      return () => { over = true; if (iv) clearInterval(iv); sync.cleanup(); };
+    }
+
+    function startHotBombPass(root) {
+      let holderMe = (mode === 'online') ? (role === 'host') : true;
+      let timer = 7 + Math.random()*5, over = false;
+      const box = document.createElement('div');
+      box.className = 'glass rounded-3xl p-5 w-full max-w-xs text-center';
+      box.innerHTML = `<div class="font-game text-2xl font-bold mb-1">Hot Bomb Pass</div>
+        <div class="text-5xl my-3" id="hbBomb">🧨</div>
+        <div class="text-sm font-bold mb-4" id="hbStatus"></div>
+        <button id="btnPass" class="btn-3d w-full py-4 rounded-2xl bg-rose-600 text-white font-game text-xl font-bold shadow-[0_4px_0_#9f1239] cursor-pointer">PASS BOMB!</button>`;
+      root.appendChild(box);
+      const sync = bindSyncedMove('bombpass', () => { if (!over) { holderMe = true; upd(); } });
+      const upd = () => {
+        box.querySelector('#hbStatus').textContent = holderMe ? 'YOU HAVE THE BOMB! Pass fast!' : `${opponentName} has the bomb!`;
+        setTurnPill(holderMe ? 'Pass Bomb!' : `${opponentName} Holds`, holderMe);
+      };
+      upd();
+      const iv = setInterval(() => {
+        if (over) return;
+        timer -= 0.1;
+        if (mode === 'bot' && !holderMe && Math.random() < 0.08) { holderMe = true; upd(); }
+        if (timer <= 0) {
+          over = true; clearInterval(iv);
+          sfxLose();
+          finishGame(holderMe ? 'lose' : 'win', `💥 Boom on ${holderMe ? myName : opponentName}!`);
+        }
+      }, 100);
+      box.querySelector('#btnPass').onclick = () => {
+        if (!over && holderMe) { holderMe = false; sfxClick(); upd(); if (mode==='online') sync.emitMove({ pass: 1 }); }
+      };
+      return () => { over = true; clearInterval(iv); sync.cleanup(); };
+    }
+
+    function startFiveAliveHearts(root) {
+      let you = 5, opp = 5, over = false;
+      let myTurn = (mode === 'online') ? (role === 'host') : true;
+      setTurnPill(myTurn ? 'Your Strike' : `${opponentName}'s Strike`, myTurn);
+      const box = document.createElement('div');
+      box.className = 'glass rounded-3xl p-5 w-full max-w-xs text-center';
+      box.innerHTML = `<div class="font-game text-2xl font-bold mb-1">5-Alive Hearts</div>
+        <div class="text-sm font-bold mb-4" id="faHearts"></div>
+        <div class="grid grid-cols-3 gap-2">
+          <button data-z="L" class="btn-3d py-3.5 rounded-2xl bg-white font-game font-bold shadow cursor-pointer">Left</button>
+          <button data-z="M" class="btn-3d py-3.5 rounded-2xl bg-white font-game font-bold shadow cursor-pointer">Mid</button>
+          <button data-z="R" class="btn-3d py-3.5 rounded-2xl bg-white font-game font-bold shadow cursor-pointer">Right</button>
+        </div>`;
+      root.appendChild(box);
+      const sync = bindSyncedMove('fivealive', m => { if (!over && m.z) strike(m.z, false); });
+      const updHearts = () => {
+        box.querySelector('#faHearts').textContent = `You: ${'❤️'.repeat(you)} • ${opponentName}: ${'❤️'.repeat(opp)}`;
+      };
+      updHearts();
+      const strike = (z, isLocal) => {
+        if (over) return;
+        sfxClick();
+        const hit = z === ['L','M','R'][Math.floor(Math.random()*3)];
+        if (hit) { if (isLocal) opp--; else you--; }
+        updHearts();
+        if (isLocal) sync.emitMove({ z });
+        if (opp <= 0 || you <= 0) { over = true; finishGame(opp <= 0 ? 'win' : 'lose', hit ? 'Final strike landed!' : 'Hearts depleted!'); return; }
+        myTurn = !isLocal;
+        setTurnPill(myTurn ? 'Your Strike' : `${opponentName}'s Strike`, myTurn);
+        if (mode === 'bot' && !myTurn) {
+          setTimeout(() => { if (!over) strike(['L','M','R'][Math.floor(Math.random()*3)], false); }, 450);
+        }
+      };
+      box.querySelectorAll('button').forEach(b => b.onclick = () => { if (myTurn) strike(b.dataset.z, true); });
+      return () => { over = true; sync.cleanup(); };
+    }
+
+    function startTargetDart2P(root) {
+      let you = 0, opp = 0, over = false;
+      let myTurn = (mode === 'online') ? (role === 'host') : true;
+      setTurnPill(myTurn ? 'Your Throw' : `${opponentName}'s Throw`, myTurn);
+      const box = document.createElement('div');
+      box.className = 'glass rounded-3xl p-5 w-full max-w-xs text-center';
+      box.innerHTML = `<div class="font-game text-2xl font-bold mb-1">Target Dart 2P</div>
+        <div class="text-xs text-slate-600 mb-2">Reach exactly 50! Over 50 resets to 25.</div>
+        <div class="text-sm font-bold mb-4" id="tdScore">You: 0 • ${escapeHtml(opponentName)}: 0</div>
+        <div class="grid grid-cols-3 gap-2">
+          <button data-pts="5" class="btn-3d py-3 rounded-2xl bg-emerald-500 text-white font-game font-bold shadow cursor-pointer">+5</button>
+          <button data-pts="10" class="btn-3d py-3 rounded-2xl bg-amber-500 text-white font-game font-bold shadow cursor-pointer">+10</button>
+          <button data-pts="15" class="btn-3d py-3 rounded-2xl bg-rose-500 text-white font-game font-bold shadow cursor-pointer">+15</button>
+        </div>`;
+      root.appendChild(box);
+      const sync = bindSyncedMove('dartduel', m => { if (!over && m.pts) throwDart(m.pts, false); });
+      const throwDart = (pts, isLocal) => {
+        if (over) return;
+        sfxClick();
+        if (isLocal) { you += pts; if (you > 50) you = 25; }
+        else { opp += pts; if (opp > 50) opp = 25; }
+        box.querySelector('#tdScore').textContent = `You: ${you} • ${opponentName}: ${opp}`;
+        if (isLocal) sync.emitMove({ pts });
+        if (you === 50 || opp === 50) { over = true; finishGame(you === 50 ? 'win' : 'lose', 'Exact 50 bullseye!'); return; }
+        myTurn = !isLocal;
+        setTurnPill(myTurn ? 'Your Throw' : `${opponentName}'s Throw`, myTurn);
+        if (mode === 'bot' && !myTurn) {
+          setTimeout(() => { if (!over) throwDart([5,10,15][Math.floor(Math.random()*3)], false); }, 450);
+        }
+      };
+      box.querySelectorAll('button').forEach(b => b.onclick = () => { if (myTurn) throwDart(+b.dataset.pts, true); });
+      return () => { over = true; sync.cleanup(); };
+    }
+
+    function startOddEmojiOut(root) {
+      const pairs = [['😀','😃'],['🐶','🐺'],['🍎','🍅'],['🚗','🚕']];
+      let you = 0, opp = 0, oddIdx = 0, curPair = pairs[0], over = false;
+      const box = document.createElement('div');
+      box.className = 'glass rounded-3xl p-5 w-full max-w-xs text-center';
+      box.innerHTML = `<div class="font-game text-2xl font-bold mb-1">Odd Emoji Out</div>
+        <div class="text-xs font-bold mb-3" id="oeoScore">First to 4 • You 0 - 0 ${escapeHtml(opponentName)}</div>
+        <div class="grid grid-cols-3 gap-2.5" id="oeoGrid"></div>`;
+      root.appendChild(box);
+      const sync = bindSyncedMove('emojiodd', m => { if (!over && m.hit) { opp++; updRound(); } });
+      const updRound = () => {
+        box.querySelector('#oeoScore').textContent = `First to 4 • You ${you} - ${opp} ${opponentName}`;
+        if (you >= 4 || opp >= 4) { over = true; finishGame(you >= 4 ? 'win' : 'lose', `Score: ${you} - ${opp}`); return; }
+        curPair = pairs[Math.floor(Math.random()*pairs.length)];
+        oddIdx = Math.floor(Math.random()*9);
+        render();
+      };
+      const render = () => {
+        const g = box.querySelector('#oeoGrid'); g.innerHTML = '';
+        for (let i = 0; i < 9; i++) {
+          const b = document.createElement('button');
+          b.className = 'btn-3d aspect-square rounded-2xl bg-white text-3xl shadow cursor-pointer';
+          b.textContent = i === oddIdx ? curPair[1] : curPair[0];
+          b.onclick = () => { if (!over && i === oddIdx) { you++; sfxClick(); if (mode==='online') sync.emitMove({ hit: 1 }); updRound(); } };
+          g.appendChild(b);
+        }
+      };
+      const iv = mode === 'bot' ? setInterval(() => { if (!over && Math.random() < 0.3) { opp++; updRound(); } }, 1800) : null;
+      updRound();
+      return () => { over = true; if (iv) clearInterval(iv); sync.cleanup(); };
+    }
+
+    function startDicePairDuel(root) {
+      let you = 0, opp = 0, over = false;
+      let myTurn = (mode === 'online') ? (role === 'host') : true;
+      setTurnPill(myTurn ? 'Your Roll' : `${opponentName}'s Roll`, myTurn);
+      const box = document.createElement('div');
+      box.className = 'glass rounded-3xl p-5 w-full max-w-xs text-center';
+      box.innerHTML = `<div class="font-game text-2xl font-bold mb-1">Dice Pair Duel</div>
+        <div class="text-xs font-bold mb-3" id="dpScore">Double wins! First to 3 • You 0 - 0 ${escapeHtml(opponentName)}</div>
+        <div class="font-game text-4xl mb-4" id="dpDice">🎲 🎲</div>
+        <button id="btnDp" class="btn-3d w-full py-3.5 rounded-2xl bg-purple-600 text-white font-game text-xl font-bold shadow-[0_4px_0_#581c87] cursor-pointer">Roll Pair</button>`;
+      root.appendChild(box);
+      const sync = bindSyncedMove('dicepoker', m => { if (!over && m.a) rollPair(m.a, m.b, false); });
+      const rollPair = (a, b, isLocal) => {
+        if (over) return;
+        sfxClick();
+        box.querySelector('#dpDice').textContent = `${a} & ${b}`;
+        if (a === b) { if (isLocal) you++; else opp++; }
+        box.querySelector('#dpScore').textContent = `Double wins! First to 3 • You ${you} - ${opp} ${opponentName}`;
+        if (isLocal) sync.emitMove({ a, b });
+        if (you >= 3 || opp >= 3) { over = true; finishGame(you >= 3 ? 'win' : 'lose', `Score: ${you} - ${opp}`); return; }
+        myTurn = !isLocal;
+        setTurnPill(myTurn ? 'Your Roll' : `${opponentName}'s Roll`, myTurn);
+        if (mode === 'bot' && !myTurn) {
+          setTimeout(() => { if (!over) rollPair(Math.floor(Math.random()*6)+1, Math.floor(Math.random()*6)+1, false); }, 450);
+        }
+      };
+      box.querySelector('#btnDp').onclick = () => { if (myTurn) rollPair(Math.floor(Math.random()*6)+1, Math.floor(Math.random()*6)+1, true); };
+      return () => { over = true; sync.cleanup(); };
+    }
+
+    function startSafeCode2P(root) {
+      const secret = 1 + Math.floor(Math.random()*20);
+      let over = false;
+      let myTurn = (mode === 'online') ? (role === 'host') : true;
+      setTurnPill(myTurn ? 'Your Guess' : `${opponentName}'s Guess`, myTurn);
+      const box = document.createElement('div');
+      box.className = 'glass rounded-3xl p-5 w-full max-w-xs text-center';
+      box.innerHTML = `<div class="font-game text-2xl font-bold mb-1">Safe Code 2P</div>
+        <div class="text-xs font-bold mb-3" id="scHint">Crack code 1–20!</div>
+        <input id="scInput" type="number" min="1" max="20" class="w-full px-4 py-3 rounded-2xl border-2 border-slate-200 text-center font-bold text-xl mb-3" placeholder="1-20" />
+        <button id="btnSc" class="btn-3d w-full py-3 rounded-2xl bg-indigo-600 text-white font-game text-xl font-bold shadow-[0_4px_0_#3730a3] cursor-pointer">Try Code</button>`;
+      root.appendChild(box);
+      const sync = bindSyncedMove('lockcrack', m => { if (!over && m.g) tryCode(m.g, false); });
+      const tryCode = (g, isLocal) => {
+        if (over || !g) return;
+        sfxClick();
+        if (g === secret) {
+          over = true;
+          finishGame(isLocal ? 'win' : 'lose', `Code ${secret} cracked by ${isLocal ? myName : opponentName}!`);
+          return;
+        }
+        box.querySelector('#scHint').textContent = g < secret ? `${g} is too LOW!` : `${g} is too HIGH!`;
+        if (isLocal) sync.emitMove({ g });
+        myTurn = !isLocal;
+        setTurnPill(myTurn ? 'Your Guess' : `${opponentName}'s Guess`, myTurn);
+        if (mode === 'bot' && !myTurn) {
+          setTimeout(() => { if (!over) tryCode(1 + Math.floor(Math.random()*20), false); }, 500);
+        }
+      };
+      box.querySelector('#btnSc').onclick = () => { if (myTurn) tryCode(parseInt(box.querySelector('#scInput').value, 10), true); };
+      return () => { over = true; sync.cleanup(); };
+    }
+
+    function startFlip4Tokens(root) {
+      const tokens = [0, 1, 0, 1];
+      let moves = 0, over = false;
+      let myTurn = (mode === 'online') ? (role === 'host') : true;
+      setTurnPill(myTurn ? 'Your Flip' : `${opponentName}'s Flip`, myTurn);
+      const box = document.createElement('div');
+      box.className = 'glass rounded-3xl p-5 w-full max-w-xs text-center';
+      box.innerHTML = `<div class="font-game text-2xl font-bold mb-1">Flip 4 Tokens</div>
+        <div class="text-xs text-slate-600 mb-3">Flip token + neighbors so all match!</div>
+        <div class="grid grid-cols-4 gap-2 mb-3" id="f4Grid"></div>`;
+      root.appendChild(box);
+      const sync = bindSyncedMove('flip4', m => { if (!over && m.idx !== undefined) flipAt(m.idx, false); });
+      const flipAt = (idx, isLocal) => {
+        if (over) return;
+        [idx - 1, idx, idx + 1].forEach(i => { if (i >= 0 && i < 4) tokens[i] = tokens[i] ? 0 : 1; });
+        moves++; sfxClick(); render();
+        if (isLocal) sync.emitMove({ idx });
+        if (tokens.every(t => t === tokens[0])) { over = true; finishGame('win', `Matched in ${moves} flips!`); return; }
+        myTurn = !isLocal;
+        setTurnPill(myTurn ? 'Your Flip' : `${opponentName}'s Flip`, myTurn);
+        if (mode === 'bot' && !myTurn) {
+          setTimeout(() => { if (!over) flipAt(Math.floor(Math.random()*4), false); }, 450);
+        }
+      };
+      const render = () => {
+        const g = box.querySelector('#f4Grid'); g.innerHTML = '';
+        tokens.forEach((t, i) => {
+          const b = document.createElement('button');
+          b.className = `aspect-square rounded-2xl text-2xl font-bold shadow cursor-pointer ${t ? 'bg-amber-400' : 'bg-indigo-500 text-white'}`;
+          b.textContent = t ? '☀️' : '🌙';
+          b.onclick = () => { if (myTurn) flipAt(i, true); };
+          g.appendChild(b);
+        });
+      };
+      render();
+      return () => { over = true; sync.cleanup(); };
+    }
+
+    function startMultiplySprint(root) {
+      let you = 0, opp = 0, ans = 0, over = false;
+      const box = document.createElement('div');
+      box.className = 'glass rounded-3xl p-5 w-full max-w-xs text-center';
+      box.innerHTML = `<div class="font-game text-2xl font-bold mb-1">Multiply Sprint</div>
+        <div class="text-xs font-bold mb-3" id="msScore">First to 5 • You 0 - 0 ${escapeHtml(opponentName)}</div>
+        <div class="font-game text-4xl font-bold text-indigo-700 mb-4" id="msEq"></div>
+        <div class="grid grid-cols-2 gap-2.5" id="msOpts"></div>`;
+      root.appendChild(box);
+      const sync = bindSyncedMove('multduel', m => { if (!over && m.hit) { opp++; upd(); } });
+      const upd = () => {
+        box.querySelector('#msScore').textContent = `First to 5 • You ${you} - ${opp} ${opponentName}`;
+        if (you >= 5 || opp >= 5) { over = true; finishGame(you >= 5 ? 'win' : 'lose', `Score: ${you} - ${opp}`); return; }
+        nextQ();
+      };
+      const nextQ = () => {
+        const a = 2 + Math.floor(Math.random()*8), b = 2 + Math.floor(Math.random()*8);
+        ans = a * b;
+        box.querySelector('#msEq').textContent = `${a} × ${b} = ?`;
+        const opts = [ans, ans+a, Math.max(1, ans-b), ans+4].sort(()=>Math.random()-0.5);
+        const g = box.querySelector('#msOpts'); g.innerHTML = '';
+        opts.forEach(o => {
+          const btn = document.createElement('button');
+          btn.className = 'btn-3d py-3 rounded-2xl bg-white text-xl font-bold shadow cursor-pointer';
+          btn.textContent = o;
+          btn.onclick = () => { if (!over && o === ans) { you++; sfxClick(); if (mode==='online') sync.emitMove({ hit: 1 }); upd(); } };
+          g.appendChild(btn);
+        });
+      };
+      const iv = mode === 'bot' ? setInterval(() => { if (!over && Math.random() < 0.35) { opp++; upd(); } }, 2200) : null;
+      nextQ();
+      return () => { over = true; if (iv) clearInterval(iv); sync.cleanup(); };
+    }
+
+    function startStopTheClock(root) {
+      let t = 0, stopped = false, over = false;
+      const box = document.createElement('div');
+      box.className = 'glass rounded-3xl p-5 w-full max-w-xs text-center';
+      box.innerHTML = `<div class="font-game text-2xl font-bold mb-1">Stop The Clock</div>
+        <div class="text-xs text-slate-600 mb-2">Stop as close to 5.0s as possible!</div>
+        <div class="font-game text-5xl font-bold text-indigo-700 mb-4" id="scTime">0.0s</div>
+        <button id="btnStop" class="btn-3d w-full py-4 rounded-2xl bg-emerald-500 text-white font-game text-2xl font-bold shadow-[0_4px_0_#047857] cursor-pointer">STOP!</button>`;
+      root.appendChild(box);
+      const iv = setInterval(() => {
+        if (!stopped && !over) {
+          t += 0.1;
+          box.querySelector('#scTime').textContent = `${t.toFixed(1)}s`;
+          if (t >= 8.0) { stopped = true; over = true; finishGame('lose', 'Passed 8.0s!'); }
+        }
+      }, 100);
+      box.querySelector('#btnStop').onclick = () => {
+        if (stopped || over) return;
+        stopped = true; over = true; clearInterval(iv); sfxClick();
+        const myErr = Math.abs(t - 5.0);
+        const oppErr = 0.2 + Math.random() * 0.9;
+        finishGame(myErr <= oppErr ? 'win' : 'lose', `You: ${t.toFixed(1)}s (err ${myErr.toFixed(1)}s)`);
+      };
+      return () => { over = true; clearInterval(iv); };
+    }
+
+    function startThreeChestsDuel(root) {
+      const gemIdx = Math.floor(Math.random()*3);
+      let over = false;
+      let myTurn = (mode === 'online') ? (role === 'host') : true;
+      setTurnPill(myTurn ? 'Your Chest' : `${opponentName}'s Chest`, myTurn);
+      const box = document.createElement('div');
+      box.className = 'glass rounded-3xl p-5 w-full max-w-xs text-center';
+      box.innerHTML = `<div class="font-game text-2xl font-bold mb-2">3 Chests Duel</div>
+        <div class="text-xs text-slate-600 mb-4">Find the 💎 gem before hitting a 🐍 trap!</div>
+        <div class="grid grid-cols-3 gap-2.5" id="tcGrid"></div>`;
+      root.appendChild(box);
+      const sync = bindSyncedMove('treasure3', m => { if (!over && m.idx !== undefined) openChest(m.idx, false); });
+      const openChest = (idx, isLocal) => {
+        if (over) return;
+        sfxClick();
+        if (idx === gemIdx) {
+          over = true;
+          finishGame(isLocal ? 'win' : 'lose', `💎 Gem found by ${isLocal ? myName : opponentName}!`);
+          return;
+        }
+        myTurn = !isLocal;
+        setTurnPill(myTurn ? 'Your Chest' : `${opponentName}'s Chest`, myTurn);
+        if (isLocal) sync.emitMove({ idx });
+        if (mode === 'bot' && !myTurn) {
+          setTimeout(() => { if (!over) openChest(Math.floor(Math.random()*3), false); }, 450);
+        }
+      };
+      const g = box.querySelector('#tcGrid');
+      [0, 1, 2].forEach(i => {
+        const b = document.createElement('button');
+        b.className = 'btn-3d h-24 rounded-2xl bg-amber-400 text-3xl shadow cursor-pointer';
+        b.textContent = '🧰';
+        b.onclick = () => { if (myTurn) openChest(i, true); };
+        g.appendChild(b);
+      });
+      return () => { over = true; sync.cleanup(); };
+    }
+
+    function startScoreSwing2P(root) {
+      let score = 0, over = false;
+      const box = document.createElement('div');
+      box.className = 'glass rounded-3xl p-5 w-full max-w-xs text-center';
+      box.innerHTML = `<div class="font-game text-2xl font-bold mb-1">Score Swing 2P</div>
+        <div class="text-xs text-slate-600 mb-2">First to +10 wins! (Opponent pushes toward -10)</div>
+        <div class="font-game text-4xl font-bold text-indigo-700 mb-4" id="ssVal">0</div>
+        <button id="btnSs" class="btn-3d w-full py-4 rounded-2xl bg-teal-500 text-white font-game text-xl font-bold shadow-[0_4px_0_#0f766e] cursor-pointer">+1 PUSH</button>`;
+      root.appendChild(box);
+      const upd = () => {
+        box.querySelector('#ssVal').textContent = score > 0 ? `+${score}` : score;
+        if (score >= 10) { over = true; finishGame('win', 'Reached +10!'); }
+        else if (score <= -10) { over = true; finishGame('lose', 'Dropped to -10!'); }
+      };
+      const sync = bindSyncedMove('plusminus', () => { if (!over) { score -= 1; upd(); } });
+      const iv = mode === 'bot' ? setInterval(() => { if (!over) { score -= 1; upd(); } }, 650) : null;
+      box.querySelector('#btnSs').onclick = () => { if (!over) { score += 1; sfxClick(); upd(); if (mode==='online') sync.emitMove({ push: 1 }); } };
+      return () => { over = true; if (iv) clearInterval(iv); sync.cleanup(); };
+    }
+
+    function startFinalDrawdown(root) {
+      let you = 0, opp = 0, round = 1, over = false;
+      const box = document.createElement('div');
+      box.className = 'glass rounded-3xl p-5 w-full max-w-xs text-center';
+      box.innerHTML = `<div class="font-game text-2xl font-bold mb-1">Final Drawdown</div>
+        <div class="text-xs font-bold mb-3" id="fdScore">Best of 3 • You 0 - 0 ${escapeHtml(opponentName)}</div>
+        <div class="text-sm text-slate-600 mb-4" id="fdInfo">Round 1: Pick High (7–12) or Low (1–6)!</div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button data-c="LOW" class="btn-3d py-3 rounded-2xl bg-sky-500 text-white font-game font-bold shadow cursor-pointer">LOW (1–6)</button>
+          <button data-c="HIGH" class="btn-3d py-3 rounded-2xl bg-orange-500 text-white font-game font-bold shadow cursor-pointer">HIGH (7–12)</button>
+        </div>`;
+      root.appendChild(box);
+      const sync = bindSyncedMove('finalshowdown', m => { if (!over && m.c) playRound(m.c, m.n, false); });
+      const playRound = (c, n, isLocal) => {
+        if (over) return;
+        sfxClick();
+        const hit = (c === 'LOW' && n <= 6) || (c === 'HIGH' && n >= 7);
+        if (hit) { if (isLocal) you++; else opp++; } else { if (isLocal) opp++; else you++; }
+        box.querySelector('#fdScore').textContent = `Best of 3 • You ${you} - ${opp} ${opponentName}`;
+        box.querySelector('#fdInfo').textContent = `Rolled ${n} (${c})`;
+        if (isLocal) sync.emitMove({ c, n });
+        if (you >= 2 || opp >= 2 || round >= 3) { over = true; finishGame(you >= opp ? 'win' : 'lose', `Score: ${you} - ${opp}`); return; }
+        round++;
+      };
+      box.querySelectorAll('button').forEach(b => b.onclick = () => { if (!over) playRound(b.dataset.c, 1 + Math.floor(Math.random()*12), true); });
       return () => { over = true; sync.cleanup(); };
     }
   </script>
