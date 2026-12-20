@@ -169,35 +169,35 @@
           <span>👥 Online Friends</span>
           <span id="onlineCount" class="px-1.5 py-0.5 rounded-full bg-indigo-600 text-white text-[10px]">0</span>
         </div>
-        <span class="text-[10px] font-semibold text-slate-500">Tap friend to connect & pick games</span>
+        <span class="text-[10px] font-semibold text-slate-500">Tap friend to connect (games appear after connect)</span>
       </div>
       <div id="onlineBar" class="custom-scroll flex items-center gap-2 overflow-x-auto pb-1">
         <div class="text-xs text-slate-500 px-2 py-1">Waiting for friends...</div>
       </div>
     </div>
 
-    <!-- Games Grid -->
-    <div class="flex-1 min-h-0 overflow-y-auto custom-scroll pr-0.5 pb-2">
+    <!-- Games Grid (Solo / Bot only before connecting; hidden in Online Lobby) -->
+    <div id="hubGamesSection" class="flex-1 min-h-0 overflow-y-auto custom-scroll pr-0.5 pb-2">
       <div class="flex items-center justify-between px-1 mb-2">
-        <h2 class="font-game text-lg font-bold text-white drop-shadow-sm">Games Library</h2>
-        <span class="text-[11px] font-bold text-white/90 bg-slate-900/30 px-2.5 py-0.5 rounded-full">Click = Instant • Long-press = Queue</span>
+        <h2 class="font-game text-lg font-bold text-white drop-shadow-sm">Solo / Bot Games</h2>
+        <span class="text-[11px] font-bold text-white/90 bg-slate-900/30 px-2.5 py-0.5 rounded-full">Click = Play • Long-press = Queue</span>
       </div>
       <div id="gamesGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
     </div>
 
-    <!-- Playlist / Sequence Queue Bar -->
-    <div class="glass rounded-2xl p-2.5 shrink-0">
-      <div class="flex items-center justify-between gap-2 mb-1.5">
-        <div class="text-xs font-extrabold text-slate-900 flex items-center gap-1.5">
-          <span>🎞️ Sequence Queue</span>
-          <span id="queueCount" class="px-2 py-0.5 rounded-full bg-fuchsia-600 text-white text-[10px]">0 / 10</span>
-        </div>
-        <button id="btnClearQueue" class="text-[11px] font-bold text-rose-600 hover:text-rose-700 cursor-pointer">
-          Clear
-        </button>
+    <!-- Online Pre-Connect Waiting Card (shown when online and not yet connected) -->
+    <div id="onlineLobbyCard" class="hidden flex-1 min-h-0 flex-col items-center justify-center text-center p-4">
+      <div class="glass rounded-3xl p-6 max-w-sm w-full pop-in">
+        <div class="text-4xl mb-2">📡</div>
+        <h2 class="font-game text-2xl font-bold text-slate-900">Online Friends Lobby</h2>
+        <p class="text-xs text-slate-600 mt-1.5">
+          Select an online friend above to connect. Once connected, one controller will pick games (normal click or long-press 1, 2, 3... + Submit) and play together!
+        </p>
       </div>
-      <div id="queueChips" class="custom-scroll flex items-center gap-1.5 overflow-x-auto pb-1.5 min-h-[28px]">
-        <span class="text-[11px] text-slate-500">Click a game to play immediately, or long-press cards to queue 1, 2, 3...</span>
+    </div>
+
+    <!-- Playlist / Sequence Queue Bar (Solo / Bot) -->
+    <div id="hubQueueBar" class="glass rounded-2xl p-2.5 shrink-0">
       </div>
       <div class="flex items-center gap-2 mt-1.5">
         <button id="btnStartQueue" class="btn-3d flex-1 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-game text-base font-bold shadow-[0_4px_0_#047857] cursor-pointer disabled:opacity-50">
@@ -247,7 +247,7 @@
         <span class="text-[11px] text-slate-500">No games selected yet</span>
       </div>
       <button id="btnPickerOkStart" class="btn-3d w-full py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-game text-lg font-bold shadow-[0_4px_0_#047857] cursor-pointer disabled:opacity-50">
-        OK • Start Selected Games ▶
+        Submit & Start Games ▶
       </button>
     </div>
   </section>
@@ -392,7 +392,10 @@
       { id: 'math', name: 'Math Sprint', emoji: '➕', players: '2P', color: 'from-teal-400 to-emerald-600', desc: 'First to 5 wins' },
       { id: 'simon', name: 'Simon Sequence', emoji: '🎨', players: '2P', color: 'from-purple-400 to-indigo-600', desc: 'Repeat 5 rounds' },
       { id: 'speedtap', name: 'Speed Tap Blitz', emoji: '👆', players: '2P', color: 'from-pink-400 to-rose-600', desc: '10s tap challenge' },
-      { id: 'guess', name: 'Number Guess', emoji: '🔢', players: '2P', color: 'from-slate-500 to-slate-700', desc: '1–50 in 6 tries' }
+      { id: 'guess', name: 'Number Guess', emoji: '🔢', players: '2P', color: 'from-slate-500 to-slate-700', desc: '1–50 in 6 tries' },
+      { id: 'coinflip', name: 'Coin Flip Duel', emoji: '🪙', players: '2P', color: 'from-amber-400 to-yellow-600', desc: 'First to 3 calls' },
+      { id: 'highlow', name: 'High-Low Cards', emoji: '🃏', players: '2P', color: 'from-violet-500 to-purple-700', desc: 'Higher card wins 3' },
+      { id: 'swapmatch', name: 'Swap & Match 2P', emoji: '🔄', players: '2P', color: 'from-lime-500 to-emerald-700', desc: 'Alternating tile match' }
     ];
 
     let hubQueue = [];
@@ -546,6 +549,10 @@
     document.getElementById('btnToggleBotMode').addEventListener('click', () => {
       mode = 'bot';
       opponentName = 'Pro Bot 🤖';
+      document.getElementById('hubGamesSection').classList.remove('hidden');
+      document.getElementById('hubQueueBar').classList.remove('hidden');
+      document.getElementById('onlineLobbyCard').classList.add('hidden');
+      document.getElementById('onlineLobbyCard').classList.remove('flex');
       showToast('Mode: Play vs Pro Bot 🤖');
     });
 
@@ -651,6 +658,15 @@
           .filter(([id]) => id !== myId)
           .map(([id, p]) => ({ id, name: p.name || 'Player', status: p.status || 'online' }));
         document.getElementById('onlineCount').textContent = onlinePlayers.length;
+
+        // Before connecting: show online friends list and hide games grid in online lobby
+        if (onlinePlayers.length > 0 && mode !== 'bot') {
+          document.getElementById('hubGamesSection').classList.add('hidden');
+          document.getElementById('hubQueueBar').classList.add('hidden');
+          document.getElementById('onlineLobbyCard').classList.remove('hidden');
+          document.getElementById('onlineLobbyCard').classList.add('flex');
+        }
+
         const bar = document.getElementById('onlineBar');
         if (!onlinePlayers.length) {
           bar.innerHTML = `<div class="text-xs text-slate-500 px-2 py-1">No friends online yet — open in another window or play Pro Bot!</div>`;
@@ -751,7 +767,7 @@
         roomRef.child('meta').set({
           hostId, hostName, guestId, guestName,
           controllerId: cId, controllerName: cName,
-          queue: [], launchTs: 0, exitEvent: null
+          queue: [], launchTs: 0, launchedHandled: false, exitEvent: null
         });
       }
 
@@ -776,7 +792,8 @@
           suppressRemoteSync = false;
         }
 
-        if (meta.launchTs && Array.isArray(meta.queue) && meta.queue.length > 0 && !meta.launchedHandled) {
+        // Non-controller follows controller's launch automatically
+        if (meta.launchTs && Array.isArray(meta.queue) && meta.queue.length > 0 && !meta.launchedHandled && controllerId !== myId) {
           roomRef.child('meta/launchedHandled').set(true);
           startPlaylist([...meta.queue], 'online', myRole, opponentName, roomId);
         }
@@ -1134,7 +1151,8 @@
           ttt5: startTTT5, ludo: startMiniLudo, connect4: startConnect4,
           dots: startDotsBoxes, memory: startMemory, rps: startRPS,
           tug: startTugOfWar, reaction: startReactionDuel, math: startMathSprint,
-          simon: startSimon, speedtap: startSpeedTap, guess: startNumberGuess
+          simon: startSimon, speedtap: startSpeedTap, guess: startNumberGuess,
+          coinflip: startCoinFlipDuel, highlow: startHighLowDuel, swapmatch: startSwapMatch2P
         };
         activeCleanup = (launchers[gid] || startTTT5)(domArea);
       }
@@ -2082,6 +2100,182 @@
         box.querySelector('#ngHint').textContent = g < target ? `Too LOW! (${6-tries} left)` : `Too HIGH! (${6-tries} left)`;
       };
       return () => {};
+    }
+
+    function startCoinFlipDuel(root) {
+      let you = 0, opp = 0, over = false;
+      let myTurn = (mode === 'online') ? (role === 'host') : true;
+      setTurnPill(myTurn ? 'Your Call' : `${opponentName}'s Call`, myTurn);
+
+      const box = document.createElement('div');
+      box.className = 'glass rounded-3xl p-5 w-full max-w-xs text-center';
+      box.innerHTML = `<div class="font-game text-2xl font-bold mb-1">Coin Flip Duel</div>
+        <div class="text-xs font-bold mb-3" id="cfScore">First to 3 • You 0 - 0 ${escapeHtml(opponentName)}</div>
+        <div class="text-5xl mb-3" id="cfCoin">🪙</div>
+        <div class="text-xs text-slate-600 mb-3" id="cfStatus">Pick Heads or Tails!</div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button data-side="Heads" class="btn-3d py-3 rounded-2xl bg-amber-400 text-slate-900 font-game text-lg font-bold shadow cursor-pointer">HEADS</button>
+          <button data-side="Tails" class="btn-3d py-3 rounded-2xl bg-indigo-500 text-white font-game text-lg font-bold shadow cursor-pointer">TAILS</button>
+        </div>`;
+      root.appendChild(box);
+
+      const sync = bindSyncedMove('coinflip', m => {
+        if (!over && m.side) resolveFlip(m.side, false);
+      });
+
+      const resolveFlip = (callSide, isLocal) => {
+        if (over) return;
+        const outcome = Math.random() < 0.5 ? 'Heads' : 'Tails';
+        sfxClick();
+        box.querySelector('#cfCoin').textContent = outcome === 'Heads' ? '👑' : '🦅';
+        const callerWon = callSide === outcome;
+        if (callerWon) {
+          if (isLocal) you++; else opp++;
+        } else {
+          if (isLocal) opp++; else you++;
+        }
+        box.querySelector('#cfStatus').textContent = `Called ${callSide} • Landed ${outcome}!`;
+        box.querySelector('#cfScore').textContent = `First to 3 • You ${you} - ${opp} ${opponentName}`;
+        if (isLocal) sync.emitMove({ side: callSide });
+
+        if (you >= 3 || opp >= 3) {
+          over = true;
+          finishGame(you >= 3 ? 'win' : 'lose', `Score: ${you} - ${opp}`);
+          return;
+        }
+        myTurn = !isLocal;
+        setTurnPill(myTurn ? 'Your Call' : `${opponentName}'s Call`, myTurn);
+        if (mode === 'bot' && !myTurn) {
+          setTimeout(() => { if (!over) resolveFlip(Math.random() < 0.5 ? 'Heads' : 'Tails', false); }, 500);
+        }
+      };
+
+      box.querySelectorAll('button').forEach(btn => {
+        btn.onclick = () => { if (myTurn && !over) resolveFlip(btn.dataset.side, true); };
+      });
+      return () => { over = true; sync.cleanup(); };
+    }
+
+    function startHighLowDuel(root) {
+      let you = 0, opp = 0, over = false;
+      let myTurn = (mode === 'online') ? (role === 'host') : true;
+      let baseCard = 2 + Math.floor(Math.random() * 11);
+      setTurnPill(myTurn ? 'Your Turn' : `${opponentName}'s Turn`, myTurn);
+
+      const box = document.createElement('div');
+      box.className = 'glass rounded-3xl p-5 w-full max-w-xs text-center';
+      box.innerHTML = `<div class="font-game text-2xl font-bold mb-1">High-Low Cards</div>
+        <div class="text-xs font-bold mb-3" id="hlScore">First to 3 • You 0 - 0 ${escapeHtml(opponentName)}</div>
+        <div class="mx-auto w-20 h-28 rounded-2xl bg-white border-2 border-slate-300 shadow flex items-center justify-center font-game text-3xl font-bold text-indigo-700 mb-3" id="hlCard">${baseCard}</div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button data-dir="HIGH" class="btn-3d py-3 rounded-2xl bg-emerald-500 text-white font-game text-lg font-bold shadow cursor-pointer">⬆ HIGHER</button>
+          <button data-dir="LOW" class="btn-3d py-3 rounded-2xl bg-rose-500 text-white font-game text-lg font-bold shadow cursor-pointer">⬇ LOWER</button>
+        </div>`;
+      root.appendChild(box);
+
+      const sync = bindSyncedMove('highlow', m => {
+        if (!over && m.dir) applyGuess(m.dir, false);
+      });
+
+      const applyGuess = (dir, isLocal) => {
+        if (over) return;
+        const nextCard = 1 + Math.floor(Math.random() * 13);
+        sfxClick();
+        const correct = (dir === 'HIGH' && nextCard > baseCard) || (dir === 'LOW' && nextCard < baseCard);
+        if (correct) { if (isLocal) you++; else opp++; }
+        else if (nextCard !== baseCard) { if (isLocal) opp++; else you++; }
+        baseCard = nextCard;
+        box.querySelector('#hlCard').textContent = baseCard;
+        box.querySelector('#hlScore').textContent = `First to 3 • You ${you} - ${opp} ${opponentName}`;
+        if (isLocal) sync.emitMove({ dir });
+
+        if (you >= 3 || opp >= 3) {
+          over = true;
+          finishGame(you >= 3 ? 'win' : 'lose', `Score: ${you} - ${opp}`);
+          return;
+        }
+        myTurn = !isLocal;
+        setTurnPill(myTurn ? 'Your Turn' : `${opponentName}'s Turn`, myTurn);
+        if (mode === 'bot' && !myTurn) {
+          setTimeout(() => { if (!over) applyGuess(baseCard > 7 ? 'LOW' : 'HIGH', false); }, 500);
+        }
+      };
+
+      box.querySelectorAll('button').forEach(btn => {
+        btn.onclick = () => { if (myTurn && !over) applyGuess(btn.dataset.dir, true); };
+      });
+      return () => { over = true; sync.cleanup(); };
+    }
+
+    function startSwapMatch2P(root) {
+      const icons = ['🍎','🍌','🍇','🍓'];
+      let tiles = Array.from({ length: 8 }, (_, i) => icons[i % 4]);
+      let selected = null, pairs = 0, over = false;
+      let myTurn = (mode === 'online') ? (role === 'host') : true;
+      setTurnPill(myTurn ? 'Your Turn' : `${opponentName}'s Turn`, myTurn);
+
+      const box = document.createElement('div');
+      box.className = 'glass rounded-3xl p-4 w-full max-w-xs text-center';
+      box.innerHTML = `<div class="font-game text-xl font-bold mb-1">Swap & Match 2P</div>
+        <div class="text-xs text-slate-600 mb-3" id="smInfo">Swap two tiles to make adjacent pairs! (3 matches)</div>
+        <div class="grid grid-cols-4 gap-2" id="smGrid"></div>`;
+      root.appendChild(box);
+
+      const sync = bindSyncedMove('swapmatch', m => {
+        if (!over && m.a !== undefined && m.b !== undefined) doSwap(m.a, m.b, false);
+      });
+
+      const hasAdjacentPair = () => {
+        for (let i = 0; i < tiles.length - 1; i++) {
+          if (i !== 3 && tiles[i] === tiles[i + 1]) return true;
+        }
+        return false;
+      };
+
+      const doSwap = (a, b, isLocal) => {
+        if (over || a === b) return;
+        const tmp = tiles[a]; tiles[a] = tiles[b]; tiles[b] = tmp;
+        sfxClick();
+        if (isLocal) sync.emitMove({ a, b });
+
+        if (hasAdjacentPair()) {
+          pairs++;
+          tiles = Array.from({ length: 8 }, (_, i) => icons[(i + pairs) % 4]);
+          box.querySelector('#smInfo').textContent = `Match! Pairs: ${pairs}/3`;
+          if (pairs >= 3) {
+            over = true;
+            finishGame(isLocal ? 'win' : 'lose', `${isLocal ? myName : opponentName} completed 3 matches!`);
+            return;
+          }
+        }
+        myTurn = !isLocal;
+        setTurnPill(myTurn ? 'Your Turn' : `${opponentName}'s Turn`, myTurn);
+        render();
+
+        if (mode === 'bot' && !myTurn) {
+          setTimeout(() => {
+            if (!over) doSwap(Math.floor(Math.random() * 4), 4 + Math.floor(Math.random() * 4), false);
+          }, 500);
+        }
+      };
+
+      const render = () => {
+        const g = box.querySelector('#smGrid');
+        g.innerHTML = '';
+        tiles.forEach((em, idx) => {
+          const btn = document.createElement('button');
+          btn.className = `aspect-square rounded-2xl text-2xl font-bold shadow cursor-pointer ${selected === idx ? 'bg-amber-200 ring-2 ring-amber-500' : 'bg-white/90'}`;
+          btn.textContent = em;
+          btn.onclick = () => {
+            if (!myTurn || over) return;
+            if (selected === null) { selected = idx; render(); }
+            else { const a = selected; selected = null; doSwap(a, idx, true); }
+          };
+          g.appendChild(btn);
+        });
+      };
+      render();
+      return () => { over = true; sync.cleanup(); };
     }
   </script>
 </body>
