@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Floating Clean YouTube Player</title>
+  <title>Floating Clean YouTube Player (150% - 200% Zoom)</title>
   <style>
     * {
       box-sizing: border-box;
@@ -36,12 +36,10 @@
       box-shadow: 0 18px 45px rgba(0, 0, 0, 0.7);
       border: 1px solid rgba(255, 255, 255, 0.18);
       z-index: 9999;
-      /* साइज़ बदलने पर स्मूथ एनिमेशन */
       transition: width 0.2s ease, border-radius 0.2s ease, box-shadow 0.2s ease;
       touch-action: none;
     }
 
-    /* छोटा (Mini) मोड क्लास */
     #floatingPlayer.mini {
       box-shadow: 0 10px 28px rgba(0, 0, 0, 0.85);
       border-radius: 12px;
@@ -73,12 +71,13 @@
       border-radius: 10px;
     }
 
-    /* 150% ज़ूम ऑटोमैटिक सेट (ऊपर/नीचे शिफ़्ट 0%) */
+    /* डिफ़ॉल्ट 150% ज़ूम; JS से नीचे जाने पर 200% तक जाएगा */
     .video-inner {
       width: 100%;
       height: 100%;
       transform: scale(1.5) translateY(0%);
       transform-origin: center center;
+      transition: transform 0.15s ease-out;
     }
 
     iframe {
@@ -92,13 +91,11 @@
 <body>
 
   <div id="floatingPlayer">
-    <!-- इसे पकड़कर लेफ्ट-राइट या ऊपर-नीचे खिसकाएँ -->
     <div id="dragHandle">
       <div class="handle-bar"></div>
     </div>
 
-    <!-- वीडियो बॉक्स (150% ज़ूम) -->
-    <div class="video-inner">
+    <div class="video-inner" id="videoInner">
       <iframe
         src="https://www.youtube-nocookie.com/embed/_1AOily7wtU?rel=0&modestbranding=1&iv_load_policy=3&playsinline=1"
         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
@@ -109,37 +106,42 @@
 
   <script>
     const player = document.getElementById("floatingPlayer");
+    const videoInner = document.getElementById("videoInner");
     const dragHandle = document.getElementById("dragHandle");
 
     let isDragging = false;
     let startX = 0, startY = 0;
     let initialLeft = 0, initialTop = 0;
 
-    // शुरुआत में सही पोज़ीशन सेट करने के लिए transform हटाकर left पिक्सल में बदलें
     function initPosition() {
       const rect = player.getBoundingClientRect();
       player.style.left = rect.left + "px";
       player.style.top = rect.top + "px";
       player.style.transform = "none";
+      updateSizeAndZoomByY(rect.top);
     }
     window.addEventListener("load", initPosition);
 
-    // ऊपर-नीचे के हिसाब से वीडियो को छोटा या बड़ा करना
-    function updateSizeByY(currentTop) {
+    // ऊपर-नीचे के हिसाब से साइज़ (बड़ा -> छोटा) और ज़ूम (150% -> 200%)
+    function updateSizeAndZoomByY(currentTop) {
       const screenH = window.innerHeight;
-      const minTop = 20;                    // सबसे ऊपर
-      const maxTop = screenH * 0.68;        // नीचे की सीमा
+      const minTop = 20;
+      const maxTop = screenH * 0.68;
 
-      // 0 (सबसे ऊपर) से 1 (सबसे नीचे) तक progress
       let progress = (currentTop - minTop) / (maxTop - minTop);
       progress = Math.max(0, Math.min(1, progress));
 
-      // ऊपर = 85% चौड़ाई (बड़ा), नीचे = 40% चौड़ाई (छोटा)
+      // चौड़ाई: ऊपर 85% -> नीचे 38%
       const maxWidth = Math.min(window.innerWidth * 0.85, 720);
       const minWidth = Math.max(180, window.innerWidth * 0.38);
       const newWidth = maxWidth - (maxWidth - minWidth) * progress;
-
       player.style.width = newWidth + "px";
+
+      // ज़ूम: ऊपर 1.5 (150%) -> नीचे 2.0 (200%)
+      const minZoom = 1.5;
+      const maxZoom = 2.0;
+      const currentZoom = minZoom + (maxZoom - minZoom) * progress;
+      videoInner.style.transform = `scale(${currentZoom.toFixed(3)}) translateY(0%)`;
 
       if (progress > 0.45) {
         player.classList.add("mini");
@@ -155,7 +157,8 @@
       startY = clientY;
       initialLeft = rect.left;
       initialTop = rect.top;
-      player.style.transition = "none"; // ड्रैग करते समय एकदम स्मूथ मूवमेंट
+      player.style.transition = "none";
+      videoInner.style.transition = "none";
     }
 
     function moveDrag(clientX, clientY) {
@@ -166,7 +169,6 @@
       let newLeft = initialLeft + dx;
       let newTop = initialTop + dy;
 
-      // स्क्रीन के बाहर जाने से रोकें
       const maxLeft = window.innerWidth - player.offsetWidth;
       const maxTop = window.innerHeight - player.offsetHeight;
 
@@ -176,17 +178,16 @@
       player.style.left = newLeft + "px";
       player.style.top = newTop + "px";
 
-      // ऊपर-नीचे खिसकने के साथ ही साइज़ छोटा/बड़ा करें
-      updateSizeByY(newTop);
+      updateSizeAndZoomByY(newTop);
     }
 
     function endDrag() {
       if (!isDragging) return;
       isDragging = false;
       player.style.transition = "width 0.2s ease, border-radius 0.2s ease, box-shadow 0.2s ease";
+      videoInner.style.transition = "transform 0.15s ease-out";
     }
 
-    // टच (मोबाइल) इवेंट्स
     dragHandle.addEventListener("touchstart", (e) => {
       const t = e.touches[0];
       startDrag(t.clientX, t.clientY);
@@ -201,7 +202,6 @@
 
     window.addEventListener("touchend", endDrag);
 
-    // माउस (कंप्यूटर) इवेंट्स
     dragHandle.addEventListener("mousedown", (e) => {
       startDrag(e.clientX, e.clientY);
     });
