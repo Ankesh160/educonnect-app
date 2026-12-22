@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>YouTube Clean Player</title>
+  <style>
+    :root {
+      --bg-color: #0f172a;
+      --panel-bg: rgba(30, 41, 59, 0.92);
+      --panel-border: rgba(255, 255, 255, 0.15);
+      --text-color: #f8fafc;
+      --accent: #38bdf8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background: radial-gradient(circle at top left, #1e293b, #020617);
+      color: var(--text-color);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      overflow: hidden;
+      transition: all 0.3s ease;
+    }
+
+    /* ग्लास लुक (Glassmorphism) मोड */
+    body.glass-mode .panel {
+      background: rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+    }
+
+    body.glass-mode .video-wrapper {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+    }
+
+    /* मुख्य कंटेनर */
+    .app-container {
+      width: 100%;
+      max-width: 900px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      transition: all 0.3s ease;
+    }
+
+    /* कंट्रोल पैनल */
+    .panel {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 16px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      transition: all 0.3s ease;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .input-row input {
+      flex: 1;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(0, 0, 0, 0.35);
+      color: #fff;
+      font-size: 14px;
+      outline: none;
+    }
+
+    .input-row input::placeholder {
+      color: rgba(255, 255, 255, 0.5);
+    }
+
+    button {
+      padding: 10px 14px;
+      border: none;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      color: #fff;
+      background: #2563eb;
+      transition: transform 0.15s ease, opacity 0.2s ease, background 0.2s ease;
+      white-space: nowrap;
+    }
+
+    button:active {
+      transform: scale(0.96);
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+
+    .btn-accent {
+      background: #0ea5e9;
+    }
+
+    .btn-danger {
+      background: #e11d48;
+    }
+
+    /* स्लाइडर कंट्रोल */
+    .sliders {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    @media (max-width: 600px) {
+      .sliders {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .slider-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.85);
+    }
+
+    .slider-header {
+      display: flex;
+      justify-content: space-between;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    /* वीडियो कंटेनर */
+    .video-wrapper {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #000;
+      border-radius: 16px;
+      overflow: hidden; /* ज़ूम/क्रॉप करने पर बाहर का कंट्रोल बार छुपाता है */
+      border: 1px solid var(--panel-border);
+      transition: all 0.3s ease;
+    }
+
+    .video-inner {
+      width: 100%;
+      height: 100%;
+      transform-origin: center center;
+      transition: transform 0.1s linear;
+    }
+
+    iframe {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+    }
+
+    .placeholder-text {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: rgba(255, 255, 255, 0.5);
+      font-size: 15px;
+      pointer-events: none;
+    }
+
+    /* सिर्फ़ वीडियो मोड (Hide All UI) */
+    body.only-video {
+      padding: 0;
+      background: #000;
+    }
+
+    body.only-video .app-container {
+      max-width: 100vw;
+      width: 100vw;
+      height: 100vh;
+      gap: 0;
+    }
+
+    body.only-video .panel {
+      display: none !important;
+    }
+
+    body.only-video .video-wrapper {
+      width: 100vw;
+      height: 100vh;
+      aspect-ratio: auto;
+      border-radius: 0;
+      border: none;
+    }
+
+    /* वापस UI लाने के लिए अदृश्य/हल्का कॉर्नर बटन */
+    #restoreBtn {
+      display: none;
+      position: fixed;
+      top: 10px;
+      right: 10px;
+      z-index: 9999;
+      padding: 6px 10px;
+      font-size: 11px;
+      background: rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 20px;
+      opacity: 0.35;
+    }
+
+    #restoreBtn:hover,
+    #restoreBtn:active {
+      opacity: 1;
+    }
+
+    body.only-video #restoreBtn {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+
+  <button id="restoreBtn" onclick="toggleOnlyVideo()">UI दिखाएँ</button>
+
+  <div class="app-container">
+    <!-- कंट्रोल पैनल -->
+    <div class="panel" id="controlPanel">
+      <div class="input-row">
+        <input type="text" id="ytLink" placeholder="YouTube वीडियो का लिंक यहाँ पेस्ट करें..." />
+        <button onclick="loadVideo()">वीडियो चलाएँ</button>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn-accent" onclick="toggleGlass()">ग्लास लुक</button>
+        <button class="btn-secondary" onclick="cropControlsPreset()">कंट्रोल बार छुपाएँ</button>
+        <button class="btn-secondary" onclick="resetAll()">नॉर्मल (Reset)</button>
+        <button class="btn-danger" onclick="toggleOnlyVideo()">सिर्फ़ वीडियो मोड</button>
+      </div>
+
+      <div class="sliders">
+        <div class="slider-group">
+          <div class="slider-header">
+            <span>कंट्रोल बार ज़ूम / क्रॉप</span>
+            <span id="zoomVal">100%</span>
+          </div>
+          <input type="range" id="zoomSlider" min="100" max="150" value="100" step="1" oninput="updateTransform()" />
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-header">
+            <span>ऊपर / नीचे शिफ़्ट (Shift Y)</span>
+            <span id="shiftVal">0%</span>
+          </div>
+          <input type="range" id="shiftSlider" min="-15" max="15" value="0" step="0.5" oninput="updateTransform()" />
+        </div>
+      </div>
+    </div>
+
+    <!-- वीडियो बॉक्स -->
+    <div class="video-wrapper">
+      <div class="placeholder-text" id="placeholder">यहाँ YouTube वीडियो दिखाई देगी</div>
+      <div class="video-inner" id="videoInner">
+        <iframe
+          id="ytFrame"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+          allowfullscreen>
+        </iframe>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const ytLinkInput = document.getElementById("ytLink");
+    const ytFrame = document.getElementById("ytFrame");
+    const videoInner = document.getElementById("videoInner");
+    const zoomSlider = document.getElementById("zoomSlider");
+    const shiftSlider = document.getElementById("shiftSlider");
+    const zoomVal = document.getElementById("zoomVal");
+    const shiftVal = document.getElementById("shiftVal");
+    const placeholder = document.getElementById("placeholder");
+
+    // YouTube Video ID निकालने का फ़ंक्शन
+    function extractVideoId(url) {
+      url = url.trim();
+      const patterns = [
+        /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/|youtube\.com\/shorts\/)([a-zA-Z0-9_-]{11})/,
+        /^([a-zA-Z0-9_-]{11})$/
+      ];
+      for (let p of patterns) {
+        const match = url.match(p);
+        if (match && match[1]) return match[1];
+      }
+      return null;
+    }
+
+    // वीडियो लोड करें (minimal branding params के साथ)
+    function loadVideo() {
+      const id = extractVideoId(ytLinkInput.value);
+      if (!id) {
+        alert("कृपया एक सही YouTube लिंक डालें!");
+        return;
+      }
+      const embedUrl = `https://www.youtube-nocookie.com/embed/${id}?rel=0&modestbranding=1&iv_load_policy=3&playsinline=1`;
+      ytFrame.src = embedUrl;
+      placeholder.style.display = "none";
+    }
+
+    // स्लाइडर से iframe ज़ूम और ऊपर/नीचे शिफ़्ट करें
+    function updateTransform() {
+      const scale = zoomSlider.value / 100;
+      const shiftY = shiftSlider.value;
+      zoomVal.textContent = zoomSlider.value + "%";
+      shiftVal.textContent = shiftY + "%";
+      videoInner.style.transform = `scale(${scale}) translateY(${shiftY}%)`;
+    }
+
+    // 1 क्लिक में कंट्रोल बार और लोगो बाहर करने का प्रीसेट
+    function cropControlsPreset() {
+      zoomSlider.value = 118;
+      shiftSlider.value = 2;
+      updateTransform();
+    }
+
+    // 1 क्लिक में ग्लास लुक (Glassmorphism) ऑन/ऑफ
+    function toggleGlass() {
+      document.body.classList.toggle("glass-mode");
+    }
+
+    // 1 क्लिक में सब कुछ हटाकर सिर्फ़ वीडियो दिखाएँ
+    function toggleOnlyVideo() {
+      document.body.classList.toggle("only-video");
+    }
+
+    // 1 क्लिक में नॉर्मल (Reset) करें
+    function resetAll() {
+      zoomSlider.value = 100;
+      shiftSlider.value = 0;
+      updateTransform();
+      document.body.classList.remove("glass-mode", "only-video");
+    }
+
+    // Enter बटन से भी वीडियो लोड हो
+    ytLinkInput.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") loadVideo();
+    });
+  </script>
+</body>
+</html>
